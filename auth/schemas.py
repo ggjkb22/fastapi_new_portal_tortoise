@@ -1,0 +1,124 @@
+## 数据验证模型
+
+from typing import Optional,List,Set,Tuple
+from pydantic import BaseModel,Field,validator,constr
+
+
+## Token
+class TokenResponse(BaseModel):
+    """Token响应数据模型"""
+    access_token: str
+    token_type: str
+
+
+## 权限数据模型
+class PermissionBase(BaseModel):
+    """权限数据模型基类"""
+    name: str = Field(...,max_length=50,min_length=1)
+    code_name: str = Field(...,max_length=50,min_length=1)
+    description: Optional[str] = Field(default=None,max_length=300)
+    
+
+class PermissionCreate(PermissionBase):
+    """创建权限数据模型"""
+    site_id: int
+
+class PermissionToDB(PermissionBase):
+    """与数据库对应的权限数据模型"""
+    id: int
+
+    class Config:
+        orm_mode = True
+
+class PermissionResponse(PermissionBase):
+    """
+    权限响应数据模型
+        1.权限代码由程序自动生成
+    """
+    id: int
+
+    class Config:
+        orm_mode = True
+    
+
+## 用户组数据模型
+class GroupBase(BaseModel):
+    """
+    用户组基类模型
+        1.使用权限的id来指明拥有的权限
+        2.使用int来指明对应的权限等级
+    """
+    name: str = Field(...,max_length=50,min_length=1)
+    description: Optional[str] = Field(default=None,max_length=300)
+    permissions: Set[Tuple[int,int]] = set()
+    
+    @validator('permissions')
+    def check_permissions(cls,values):
+        """
+        重复权限验证器
+            1.将权限单独拉出来整成一个集合,如果该集合的长度与原集合的长度相同,则验证通过
+        """
+        values_set = set([i[0] for i in values])
+        if not len(values) == len(values_set):
+            raise ValueError('上传权限ID有误,存在相同的权限')
+        return values
+    
+
+class GroupCreate(GroupBase):
+    """创建用户组数据模型"""
+    pass
+
+
+class GroupResponse(GroupBase):
+    """
+    用户组响应数据模型
+        1. 响应模型中带上用户组id,前端就能够使用id的集合来指明用户所属的用户组
+    """
+    id: int
+
+    class Config:
+        orm_mode = True
+
+class GroupToDB(GroupBase):
+    """与数据库对应的用户组数据模型"""
+    id: int
+
+    class Config:
+        orm_mode = True
+
+
+
+## 用户数据模型
+class UserBase(BaseModel):
+    """用户基类数据模型"""
+    username: constr(max_length=50,min_length=6)    ## 简单的验证,constr等也可以代替Field
+    description: Optional[str] = Field(default=None,max_length=300)
+
+
+class UserCreate(UserBase):
+    """
+    创建用户数据模型
+        1.权限与User的定义方式相同
+    """
+    password: str = Field(...,max_length=20,min_length=8)
+    groups: Set[int] = set()
+    permissions: Set[Tuple[int,int]] = set()
+    
+    @validator('permissions')
+    def check_permissions(cls,values):
+        """
+        重复权限验证器
+            1.将权限单独拉出来整成一个集合,如果该集合的长度与原集合的长度相同,则验证通过
+        """
+        values_set = set([i[0] for i in values])
+        if not len(values) == len(values_set):
+            raise ValueError('上传权限ID有误,存在相同的权限')
+        return values
+    
+
+class UserResponse(UserBase):
+    """用户响应数据模型"""
+    pass
+
+    class Config:
+        orm_mode = True

@@ -1,0 +1,148 @@
+## 数据库模型
+from enum import IntEnum
+from tortoise import fields
+from app.models import AbstractPKModel,MixinTimeFiled
+from .utils.password import verify_password,generate_password_hash
+
+
+## 权限等级枚举类型
+class PermissionLevel(IntEnum):
+    can_view = 1            ## 可访问子站后台(至少要开了1才能添加子站的栏目权限,初步设计有了子站栏目的权限就自动添加这个子站的1权限)
+    can_publish = 2         ## 可以在子站发布文章(拥有子站所有栏目的发布文章的权限(初审))
+    can_last_judge = 4      ## 可以对子站的文章进行终审(可以发布和审核本子站的文章)
+    super_admin = 8         ## 子站超级管理员(不仅拥有等级4的所有权限,还拥有管理子站配置的权限)
+
+
+class UserGroupRel(AbstractPKModel):
+    """User与Group多对多关联表"""
+    user: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.CASCADE)
+    group: fields.ForeignKeyRelation['Group'] = fields.ForeignKeyField('models.Group',on_delete=fields.CASCADE)
+    join_datetime = fields.DatetimeField(auto_now_add=True,description="用户加入用户组的时间")
+
+    class Meta:
+        table = 'auth_user_group'
+        table_description = '权限系统中的用户与用户组的多对多中间表'
+        ordering = ('id',)
+        unique_together = (('user', 'group'),)      ## 联合唯一(用户ID与组ID)
+        
+    def __str__(self) -> str:
+        return f"{self.user}&&{self.group}"
+
+
+class UserPermissionRel(AbstractPKModel):
+    """User与Permission多对多关联表"""
+    user: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.CASCADE)
+    permission: fields.ForeignKeyRelation['Permission'] = fields.ForeignKeyField('models.Permission',on_delete=fields.CASCADE)
+    permission_level = fields.IntEnumField(PermissionLevel,null=False,description="权限等级")
+    create_datetime = fields.DatetimeField(auto_now_add=True,description="用户添加权限的时间")
+    
+    class Meta:
+        table = 'auth_user_permission'
+        table_description = '权限系统中的用户与权限的多对多中间表'
+        ordering = ('id',)
+        unique_together = (('user', 'permission'),)      ## 联合唯一(用户ID与权限ID)
+    
+    def __str__(self) -> str:
+        return f"{self.user}&&{self.permission}"
+
+
+class GroupPermissionRel(AbstractPKModel):
+    """Group与Permission多对多关联表"""
+    group: fields.ForeignKeyRelation['Group'] = fields.ForeignKeyField('models.Group',on_delete=fields.CASCADE)
+    permission: fields.ForeignKeyRelation['Permission'] = fields.ForeignKeyField('models.Permission',on_delete=fields.CASCADE)
+    permission_level = fields.IntEnumField(PermissionLevel,null=False,description="权限等级")
+    create_datetime = fields.DatetimeField(auto_now_add=True,description="用户组添加权限的时间")
+    
+    class Meta:
+        table = 'auth_group_permission'
+        table_description = '权限系统中的用户组与权限的多对多中间表'
+        ordering = ('id',)
+        unique_together = (('group', 'permission'),)      ## 联合唯一(用户组ID与权限ID)
+
+    def __str__(self) -> str:
+        return f"{self.group}&&{self.permission}"
+
+
+class User(AbstractPKModel,MixinTimeFiled):
+    """
+    权限验证系统用户模型
+        1.与Group多对多关系
+        2.与Permission多对多关系
+        3.继承所属Group的Permission
+    """
+    username = fields.CharField(max_length=50,null=False,unique=True,description='用户名')
+    hashed_password = fields.CharField(max_length=256,description='密码哈希')
+    description = fields.CharField(max_length=300,description='备注')
+    groups: fields.ManyToManyRelation['Group'] = fields.ManyToManyField('models.Group',related_name='users',through='auth_user_group')
+    permission: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='users',through='auth_user_permission')
+    
+    
+    class Meta:
+        table = 'auth_user'
+        table_description = '权限系统中的用户数据模型'
+        ordering = ('id',)
+        indexs = ('username',)
+        
+    def __str__(self) -> str:
+        return self.username[:15]
+    
+
+    def check_password(self,password):
+        """验证密码哈希"""
+        return verify_password(password,self.hashed_password)
+
+    @property
+    def password(self):
+        """不允许访问password(本来也只有哈希值)"""
+        raise AttributeError("password不可读")
+
+    @password.setter
+    def password(self,password):
+        """设置密码哈希"""
+        self.hashed_password = generate_password_hash(password)
+        
+        
+class Group(AbstractPKModel,MixinTimeFiled):
+    """
+    权限验证系统用户组模型
+        1.与User多对多关系
+        2.与Permission多对多关系
+    """
+    name = fields.CharField(max_length=50,unique=True,null=False,description='用户组名')
+    description = fields.CharField(max_length=300,description='备注')
+    users: fields.ManyToManyRelation['User']
+    permission: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='groups',through='auth_group_permission')
+    
+    class Meta:
+        table = 'auth_group'
+        table_description = '权限系统中的用户组数据模型'
+        ordering = ('id',)
+        indexs = ('name',)
+    
+    def __str__(self) -> str:
+        return self.name[:15]
+    
+
+class Permission(AbstractPKModel,MixinTimeFiled):
+    """
+    权限验证系统权限模型
+        1.用于控制子网站和子网站各栏目的权限
+        2.与Group多对多
+        3.与User多对多
+        4.User继承Group的Permission(后期要统一放进缓存)
+    """
+    code_name = fields.CharField(max_length=50,unique=True,null=False,description='权限代码')
+    name = fields.CharField(max_length=50,unique=True,null=False,description='权限名称')
+    description = fields.CharField(max_length=300,description='备注')
+    users: fields.ManyToManyRelation['User']
+    groups: fields.ManyToManyRelation['Group']
+    site: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField("models.Site",related_name='permissions',description='所属子站')
+
+    class Meta:
+        table = 'auth_permission'
+        table_description = '权限系统中的权限数据模型'
+        ordering = ('id',)
+        indexs = ('code_name','name',)
+
+    def __str__(self) -> str:
+        return self.name[:15]

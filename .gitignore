@@ -1,0 +1,12 @@
+fastapi_virtual/
+migrations/
+*.sqlite3
+.git/
+*.pyc
+*~
+__pycache__
+.DS_Store
+*.db
+.env
+pyproject.toml
+requirements.txt

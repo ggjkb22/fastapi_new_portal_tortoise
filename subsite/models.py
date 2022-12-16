@@ -1,0 +1,24 @@
+## 数据库模型
+from tortoise import fields
+from app.models import AbstractPKModel,MixinTimeFiled
+
+
+class Site(AbstractPKModel,MixinTimeFiled):
+    """
+    子站模型
+        1.与权限系统中的权限模型为一对多关系
+    """
+    name = fields.CharField(max_length=100,unique=True,null=False,description='站点名称')
+    prefix_path = fields.CharField(max_length=100,unique=True,null=False,description='站点路径前缀')
+    reception_logo = fields.CharField(max_length=200,description='前台logo')
+    backstage_logo = fields.CharField(max_length=200,description='后台logo')
+    recycled_delete_days = fields.IntField(default=30,description='回收站定期清理时间(单位:天)')
+    permissions: fields.ReverseRelation['Permission']
+
+    class Meta:
+        table = 'subsite_site'
+        table_description = '子站数据模型'
+        ordering = ('id',)
+    
+    def __str__(self) -> str:
+        return self.name[:15]
