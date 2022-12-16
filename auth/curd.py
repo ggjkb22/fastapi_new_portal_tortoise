@@ -37,15 +37,15 @@ async def create_user(user_create_data: UserCreate) -> User:
     groups = await Group.filter(*groups_list,join_type='OR').all()
     user.groups = groups
     permission_list = [Q(id=permission_id) for permission_id,_ in user_create_data.permissions]
-    permissions = Permission.filter(*permission_list,join_type='OR').all()
+    permissions = await Permission.filter(*permission_list,join_type='OR').all()
     for permission in permissions:
         for permission_id,permission_level in user_create_data.permissions:
             if permission.id == permission_id:
                 user_permission_rel = await UserPermissionRel.create(permission_level=permission_level)
                 user_permission_rel.user = user
                 user_permission_rel.permission = permission
-                user_permission_rel.save()
-    user.save()
+                await user_permission_rel.save()
+    await user.save()
     return user
 
 
@@ -85,48 +85,16 @@ async def create_group(group_create_data: GroupCreate) -> Group:
     group = await Group.create(name=group_create_data.name,description=group_create_data.description)
     ## 添加用户组的权限
     permission_list = [Q(id=permission_id) for permission_id,_ in group_create_data.permissions]
-    permissions = Permission.filter(*permission_list,join_type='OR').all()
+    permissions = await Permission.filter(*permission_list,join_type='OR').all()
     for permission in permissions:
         for permission_id,permission_level in group_create_data.permissions:
             if permission.id == permission_id:
-                group_permission_rel = GroupPermissionRel(permission_level=permission_level)
-                group_permission_rel.user = group
+                group_permission_rel = await GroupPermissionRel.create(permission_level=permission_level)
+                group_permission_rel.group = group
                 group_permission_rel.permission = permission
-    db.add(group)
-    db.commit()
+                await group_permission_rel.save()
+    await group.save()
     return group
 
 
 ## 权限
-class PermissionNotFindException(Exception):
-    """未找到用户组的异常类"""
-    pass
-
-class PermissionExistException(Exception):
-    """用户组已存在的异常类"""
-    pass
-
-## CURD
-def get_permission(db: Session,permission_id: Optional[int]=None,code_name: Optional[str]=None,name: Optional[str]=None) -> Permission:
-    """获取单个权限"""
-    db_query = db.query(Permission)
-    if permission_id:
-        db_query = db_query.get(permission_id)
-    elif code_name:
-        db_query = db_query.filter(Permission.code_name == code_name).first()
-    elif name:
-        db_query = db_query.filter(Permission.name == name).first()
-    else:
-        raise PermissionNotFindException('未提供查询参数')
-    return db_query
-
-def create_permission(db: Session,permission_create_data: PermissionCreate) -> Permission:
-    """创建权限"""
-    if get_permission(db=db,code_name=permission_create_data.code_name):
-        raise PermissionExistException("该权限代码已存在")
-    elif get_permission(db=db,name=permission_create_data.name):
-        raise PermissionExistException("该权限名已存在")
-    permission = Permission(code_name=permission_create_data.code_name,name=permission_create_data.name,site_id=permission_create_data.site_id)
-    db.add(permission)
-    db.commit()
-    return permission
