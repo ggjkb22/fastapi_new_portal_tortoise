@@ -5,7 +5,7 @@ from . import curd
 
 
 ## 用户
-async def create_user_depends(user_create_data: UserCreate):
+async def create_user_depends(user_create_data: UserCreate,):
     """创建用户依赖项"""
     try:
         user = await curd.create_user(user_create_data=user_create_data)
