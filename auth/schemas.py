@@ -2,6 +2,7 @@
 
 from typing import Optional,List,Set,Tuple
 from pydantic import BaseModel,Field,validator,constr
+from .models import PermissionLevel
 
 
 ## Token
@@ -17,7 +18,6 @@ class PermissionBase(BaseModel):
     name: str = Field(...,max_length=50,min_length=1)
     code_name: str = Field(...,max_length=50,min_length=1)
     description: Optional[str] = Field(default=None,max_length=300)
-    
 
 class PermissionCreate(PermissionBase):
     """创建权限数据模型"""
@@ -50,8 +50,14 @@ class GroupBase(BaseModel):
     """
     name: str = Field(...,max_length=50,min_length=1)
     description: Optional[str] = Field(default=None,max_length=300)
-    permissions: Set[Tuple[int,int]] = set()
-    
+
+    class Config:
+        orm_mode = True
+
+class GroupCreate(GroupBase):
+    """创建用户组数据模型"""
+    permissions: Set[Tuple[int,PermissionLevel]] = set()
+        
     @validator('permissions')
     def check_permissions(cls,values):
         """
@@ -62,11 +68,6 @@ class GroupBase(BaseModel):
         if not len(values) == len(values_set):
             raise ValueError('上传权限ID有误,存在相同的权限')
         return values
-    
-
-class GroupCreate(GroupBase):
-    """创建用户组数据模型"""
-    pass
 
 
 class GroupResponse(GroupBase):
@@ -76,15 +77,9 @@ class GroupResponse(GroupBase):
     """
     id: int
 
-    class Config:
-        orm_mode = True
-
 class GroupToDB(GroupBase):
     """与数据库对应的用户组数据模型"""
     id: int
-
-    class Config:
-        orm_mode = True
 
 
 
@@ -102,7 +97,7 @@ class UserCreate(UserBase):
     """
     password: str = Field(...,max_length=20,min_length=8)
     groups: Set[int] = set()
-    permissions: Set[Tuple[int,int]] = set()
+    permissions: Set[Tuple[int,PermissionLevel]] = set()
     
     @validator('permissions')
     def check_permissions(cls,values):

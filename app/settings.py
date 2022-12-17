@@ -7,8 +7,8 @@ class Settings(BaseSettings):
     ## JWT 身份验证配置
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
-    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 30       ## Token过期时间,单位:分钟
-    AUTH_SCHEMA = OAuth2PasswordBearer('auth/login')
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60       ## Token过期时间,单位:秒
+    JWT_AUTH_SCHEMA = OAuth2PasswordBearer('auth/login')
     ## 初始管理员账号密码
     AUTH_INIT_ADMIN_USERNAME: str
     AUTH_INIT_ADMIN_PASSWORD: str
@@ -29,7 +29,6 @@ class Settings(BaseSettings):
 def get_settings() -> Settings:
     """缓存配置文件,这样只需要从文件中读取一次配置即可"""
     return Settings()
-
 
 
 ## Tortoise-ORM 连接配置信息

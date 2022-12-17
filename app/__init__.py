@@ -2,11 +2,13 @@ from fastapi import FastAPI,Depends
 from fastapi.middleware.cors import CORSMiddleware
 from tortoise.contrib.fastapi import register_tortoise
 from .settings import Settings,get_settings,TORTOISE_ORM_CONFIG
+from auth.router import auth_router
+from subsite.router import subsite_router
 
 
-# settings = get_settings()
+settings = get_settings()
 
-def get_app(settings: Settings=Depends(get_settings)) -> FastAPI:
+def get_app() -> FastAPI:
     """APP配置"""
     app = FastAPI()
 
@@ -23,6 +25,9 @@ def get_app(settings: Settings=Depends(get_settings)) -> FastAPI:
     register_tortoise(app, config=TORTOISE_ORM_CONFIG)
 
     ## 注册应用路由
+    app.include_router(auth_router,prefix='/auth',tags=['用户认证相关'])
+    app.include_router(subsite_router,prefix='/subsite',tags=['子站相关'])
+
     
     ## 注册静态资源文件
     return app

@@ -71,10 +71,10 @@ class User(AbstractPKModel,MixinTimeFiled):
         3.继承所属Group的Permission
     """
     username = fields.CharField(max_length=50,null=False,unique=True,description='用户名')
-    hashed_password = fields.CharField(max_length=256,description='密码哈希')
-    description = fields.CharField(max_length=300,description='备注')
+    hashed_password = fields.CharField(max_length=256,null=True,description='密码哈希')
+    description = fields.CharField(max_length=300,null=True,description='备注')
     groups: fields.ManyToManyRelation['Group'] = fields.ManyToManyField('models.Group',related_name='users',through='auth_user_group')
-    permission: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='users',through='auth_user_permission')
+    permissions: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='users',through='auth_user_permission')
     
     
     class Meta:
@@ -109,9 +109,9 @@ class Group(AbstractPKModel,MixinTimeFiled):
         2.与Permission多对多关系
     """
     name = fields.CharField(max_length=50,unique=True,null=False,description='用户组名')
-    description = fields.CharField(max_length=300,description='备注')
+    description = fields.CharField(max_length=300,null=True,description='备注')
     users: fields.ManyToManyRelation['User']
-    permission: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='groups',through='auth_group_permission')
+    permissions: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='groups',through='auth_group_permission')
     
     class Meta:
         table = 'auth_group'
@@ -133,10 +133,10 @@ class Permission(AbstractPKModel,MixinTimeFiled):
     """
     code_name = fields.CharField(max_length=50,unique=True,null=False,description='权限代码')
     name = fields.CharField(max_length=50,unique=True,null=False,description='权限名称')
-    description = fields.CharField(max_length=300,description='备注')
+    description = fields.CharField(max_length=300,null=True,description='备注')
     users: fields.ManyToManyRelation['User']
     groups: fields.ManyToManyRelation['Group']
-    site: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField("models.Site",related_name='permissions',description='所属子站')
+    site: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField("models.Site",related_name='permissions',on_delete=fields.CASCADE,description='所属子站')
 
     class Meta:
         table = 'auth_permission'

@@ -1,0 +1,26 @@
+## 依赖项
+from fastapi import Depends,HTTPException,status
+from .schemas import UserCreate,PermissionCreate,GroupCreate
+from . import curd
+
+
+## 用户
+async def create_user_depends(user_create_data: UserCreate):
+    """创建用户依赖项"""
+    try:
+        user = await curd.create_user(user_create_data=user_create_data)
+    except (curd.UserExistException,curd.UserNotFindException) as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=e.args[0])
+    return user
+
+
+## 用户组
+async def create_group_depends(group_create_data: GroupCreate):
+    """创建用户组依赖项"""
+    try:
+        group = await curd.create_group(group_create_data=group_create_data)
+    except (curd.GroupExistException,curd.GroupNotFindException) as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=e.args[0])
+    return group
+
+## 权限(暂不需要)
