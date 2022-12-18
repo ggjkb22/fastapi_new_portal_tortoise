@@ -69,11 +69,13 @@ class User(AbstractPKModel,MixinTimeFiled):
         1.与Group多对多关系
         2.与Permission多对多关系
         3.继承所属Group的Permission
+        4.与Topic一对多关系
     """
     username = fields.CharField(max_length=50,null=False,unique=True,description='用户名')
     hashed_password = fields.CharField(max_length=256,null=True,description='密码哈希')
     description = fields.CharField(max_length=300,null=True,description='备注')
     groups: fields.ManyToManyRelation['Group'] = fields.ManyToManyField('models.Group',related_name='users',through='auth_user_group')
+    topics: fields.ReverseRelation['Topic']
     permissions: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='users',through='auth_user_permission')
     
     
@@ -136,7 +138,8 @@ class Permission(AbstractPKModel,MixinTimeFiled):
     description = fields.CharField(max_length=300,null=True,description='备注')
     users: fields.ManyToManyRelation['User']
     groups: fields.ManyToManyRelation['Group']
-    site: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField("models.Site",related_name='permissions',on_delete=fields.CASCADE,description='所属子站')
+    site: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField("models.Site",related_name='permissions',null=False,on_delete=fields.CASCADE,description='所属子站')
+    topic: fields.OneToOneRelation['Topic'] = fields.OneToOneField('models.Topic', related_name='permission',null=True,on_delete=fields.CASCADE,description='所属子站栏目')
 
     class Meta:
         table = 'auth_permission'

@@ -38,7 +38,7 @@ TORTOISE_ORM_CONFIG = {
     "connections": {"mysql_connect": settings.MYSQL_URL},
     "apps": {
         "models": {
-            "models": ["auth.models","subsite.models","aerich.models",],
+            "models": ["auth.models","subsite.models","topic.models","content.models","aerich.models",],
             "default_connection": "mysql_connect",
         },
     },
