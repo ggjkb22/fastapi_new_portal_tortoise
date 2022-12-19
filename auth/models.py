@@ -75,6 +75,7 @@ class User(AbstractPKModel,MixinTimeFiled):
     hashed_password = fields.CharField(max_length=256,null=True,description='密码哈希')
     description = fields.CharField(max_length=300,null=True,description='备注')
     groups: fields.ManyToManyRelation['Group'] = fields.ManyToManyField('models.Group',related_name='users',through='auth_user_group')
+    contents: fields.ReverseRelation['Content']
     topics: fields.ReverseRelation['Topic']
     permissions: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='users',through='auth_user_permission')
     
