@@ -1,5 +1,6 @@
 ## 用于登录验证
 
+import time
 from typing import Dict,Optional
 from datetime import datetime,timedelta
 from jose import jwt,JWTError
@@ -27,8 +28,8 @@ def _create_access_token(data: Dict):
     """根据auth/login视图提供的payload,创建Token令牌"""
     ## 浅拷贝payload
     new_data = data.copy()
-    ## 给令牌的payload中加上过期时间(只要以指定为exp的键值,jwt就会自己验证)
-    expires = datetime.now() + timedelta(seconds=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES)
+    ## 给令牌的payload中加上过期时间的时间戳
+    expires = int(time.time()) + settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
     new_data.update({"exp":expires})
     ## 编码为jwt
     encoded_jwt = jwt.encode(new_data,settings.JWT_SECRET_KEY,algorithm=settings.JWT_ALGORITHM)
@@ -51,9 +52,11 @@ async def user_login(form_data: OAuth2PasswordRequestForm=Depends()):
     return token
 
 
-
 async def get_current_user(token: str=Depends(settings.JWT_AUTH_SCHEMA)):
-    """获取当前登录的用户的依赖"""
+    """
+    获取当前登录的用户的依赖
+        1.通过OAuth2PasswordBearer获取
+    """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="令牌验证错误",
@@ -61,8 +64,10 @@ async def get_current_user(token: str=Depends(settings.JWT_AUTH_SCHEMA)):
     )
     try:
         payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+        expires = payload.get('exp')
+        now_datetime = int(time.time())
         username = payload.get('sub')
-        if username is None:
+        if username is None or now_datetime > expires:
             raise credentials_exception
     except JWTError:
         raise credentials_exception

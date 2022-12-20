@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter,Depends
 from .dependencies import create_group_depends,create_user_depends
-from .models import User,Group
+from .models import User,Group,UserGroupRel
 from .schemas import UserResponse,GroupResponse,TokenResponse
 from .login.dependencies import user_login,get_current_user
 
@@ -17,9 +17,13 @@ async def register_user_route(current_user: User=Depends(get_current_user),creat
     # await asyncio.sleep(5)
     return created_user
 
-
 @auth_router.get('/get-myself-info/',response_model=UserResponse)
 async def get_myself_info(current_user: User=Depends(get_current_user)):
+    # res = [group.permissions for group in current_user.groups]
+    a = await UserGroupRel.filter(user_id = current_user.id).all()
+    for i in a:
+        g = await i.group
+        print(g.description)
     return current_user
 
 ## 用户组

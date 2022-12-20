@@ -79,6 +79,7 @@ class ContentCoverImage(AbstractPKModel,MixinTimeFiled):
     name = fields.CharField(max_length=100,null=True,description='图片名称')
     path = fields.CharField(max_length=300,null=False,description='图片位置')
     content: fields.ForeignKeyRelation['Content'] = fields.ForeignKeyField('models.Content',on_delete=fields.CASCADE,null=False,related_name='cover_images',description='所属内容')
+    uploader: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='cover_images',description='上传者')
     
     class Meta:
         table = 'content_cover_image'

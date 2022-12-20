@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     ## JWT 身份验证配置
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
-    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 60       ## Token过期时间,单位:秒
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 24 * 3600    ## Token过期时间,单位:秒
     JWT_AUTH_SCHEMA = OAuth2PasswordBearer('auth/login')
     ## 初始管理员账号密码
     AUTH_INIT_ADMIN_USERNAME: str
