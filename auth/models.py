@@ -63,6 +63,7 @@ class GroupPermissionRel(AbstractPKModel):
         return f"{self.group}&&{self.permission}"
 
 
+
 class User(AbstractPKModel,MixinTimeFiled):
     """
     权限验证系统用户模型
@@ -76,10 +77,12 @@ class User(AbstractPKModel,MixinTimeFiled):
     description = fields.CharField(max_length=300,null=True,description='备注')
     groups: fields.ManyToManyRelation['Group'] = fields.ManyToManyField('models.Group',related_name='users',through='auth_user_group')
     permissions: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='users',through='auth_user_permission')
-    contents: fields.ReverseRelation['Content']
+    sites: fields.ReverseRelation['Site']
     topics: fields.ReverseRelation['Topic']
+    contents: fields.ReverseRelation['Content']
     cover_images: fields.ReverseRelation['ContentCoverImage']
     attachments: fields.ReverseRelation['ContentAttachments']
+    content_models: fields.ReverseRelation['ConetntModel']
     
     
     class Meta:
@@ -152,3 +155,10 @@ class Permission(AbstractPKModel,MixinTimeFiled):
 
     def __str__(self) -> str:
         return self.name[:15]
+    
+
+
+## 不放在开头,用以避免"导入追尾"
+from topic.models import Topic
+from subsite.models import Site
+from content.models import Content,ContentCoverImage,ConetntModel,ContentAttachments

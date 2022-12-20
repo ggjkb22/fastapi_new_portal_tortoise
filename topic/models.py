@@ -5,7 +5,6 @@ from enum import IntEnum
 from app.models import AbstractPKModel,MixinTimeFiled,MixinViewCountFiled
 
 
-
 ## 模板定制枚举类型
 class CustomTemplate(IntEnum):
     """这些顺序只单单是给前端做判断用的,具体模板如何由前端自己决定"""
@@ -13,6 +12,8 @@ class CustomTemplate(IntEnum):
     custom_one = 2          ## 定制模板1
     custom_two = 3          ## 定制模板2
     custom_three = 4        ## 定制模板3
+
+
 
 class Topic(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     """
@@ -39,3 +40,7 @@ class Topic(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     
     def __str__(self) -> str:
         return self.title[:15]
+
+
+from auth.models import User,Permission
+from subsite.models import Site

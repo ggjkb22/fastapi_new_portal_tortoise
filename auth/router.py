@@ -19,11 +19,8 @@ async def register_user_route(current_user: User=Depends(get_current_user),creat
 
 @auth_router.get('/get-myself-info/',response_model=UserResponse)
 async def get_myself_info(current_user: User=Depends(get_current_user)):
-    # res = [group.permissions for group in current_user.groups]
-    a = await UserGroupRel.filter(user_id = current_user.id).all()
-    for i in a:
-        g = await i.group
-        print(g.description)
+    a = await current_user.cover_images.all()
+    print(a)
     return current_user
 
 ## 用户组

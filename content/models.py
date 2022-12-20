@@ -18,8 +18,6 @@ from app.models import AbstractPKModel,MixinTimeFiled,MixinViewCountFiled
 from topic.models import CustomTemplate
 
 
-
-
 class ContentStatus(IntEnum):
     """子站栏目内容的状态枚举类型"""
     draft = 0           ## 草稿
@@ -27,7 +25,9 @@ class ContentStatus(IntEnum):
     check_back = 2      ## 退回修改
     check_approve = 3   ## 审核通过
     recycle_bin = 4     ## 回收站
-    
+
+
+
     
 class Content(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     """
@@ -57,8 +57,8 @@ class Content(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     authors = fields.CharField(max_length=100,default='',description='作者')
     text = fields.TextField(default='',description='内容文本')
     custom_template = fields.IntEnumField(CustomTemplate,default=1,description='模板定制类型')
-    topic: fields.ForeignKeyRelation['Topic']  = fields.ForeignKeyField('models.Topic',on_delete=fields.RESTRICT,null=False,related_name='contents',description='所属子站栏目')
-    creator: fields.ForeignKeyRelation['User']  = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='contents',description='创建者')
+    topic: fields.ForeignKeyRelation['Topic'] = fields.ForeignKeyField('models.Topic',on_delete=fields.RESTRICT,null=False,related_name='contents',description='所属子站栏目')
+    creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='contents',description='创建者')
     cover_images: fields.ReverseRelation['ContentCoverImage']   ## 与内容封面图片一对多关系
     attachments: fields.ReverseRelation['ContentAttachments']    ## 与内容附件一对多关系
     
@@ -137,6 +137,7 @@ class ConetntModel(AbstractPKModel,MixinTimeFiled):
         1.栏目内容的模型字段有很多,所以需要使用内容模型来筛选出需要的内容字段
     """
     name = fields.CharField(max_length=100,null=False,description='内容模型名称')
+    creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='content_models',description='创建者')
 
     
     class Meta:
@@ -146,3 +147,7 @@ class ConetntModel(AbstractPKModel,MixinTimeFiled):
     
     def __str__(self) -> str:
         return self.name[:15]
+    
+
+from auth.models import User
+from topic.models import Topic

@@ -3,6 +3,8 @@ from tortoise import fields
 from app.models import AbstractPKModel,MixinTimeFiled,MixinViewCountFiled
 
 
+
+
 class Site(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     """
     子站模型
@@ -16,6 +18,8 @@ class Site(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     recycled_delete_days = fields.IntField(default=30,description='回收站定期清理时间(单位:天)')
     topics: fields.ReverseRelation['Topic']
     permissions: fields.ReverseRelation['Permission']
+    creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='sites',description='创建者')
+    
 
     class Meta:
         table = 'subsite_site'
@@ -24,4 +28,8 @@ class Site(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     
     def __str__(self) -> str:
         return self.name[:15]
+
+
+from topic.models import Topic
+from auth.models import Permission,User
 
