@@ -12,8 +12,9 @@
 """
 
 from tortoise import fields
+from tortoise.signals import post_delete
 from enum import IntEnum
-from app.models import AbstractPKModel,MixinTimeFiled
+from app.models import AbstractPKModel,MixinTimeFiled,MixinViewCountFiled
 from topic.models import CustomTemplate
 
 class ContentStatus(IntEnum):
@@ -26,7 +27,7 @@ class ContentStatus(IntEnum):
     
 
 
-class Content(AbstractPKModel,MixinTimeFiled):
+class Content(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     """
     内容数据库模型
         **内容审核状态及信息
@@ -54,15 +55,10 @@ class Content(AbstractPKModel,MixinTimeFiled):
     authors = fields.CharField(max_length=100,default='',description='作者')
     text = fields.TextField(default='',description='内容文本')
     custom_template = fields.IntEnumField(CustomTemplate,default=1,description='模板定制类型')
-    views_total = fields.IntField(default=0,description='总访问量')
-    views_month = fields.IntField(default=0,description='月访问量')
-    views_week = fields.IntField(default=0,description='周访问量')
-    views_today = fields.IntField(default=0,description='当日访问量')
-    topic: fields.ForeignKeyRelation['Topic']  = fields.ForeignKeyField('moedls.Topic',on_delete=fields.RESTRICT,null=False,related_name='contents',description='所属子站栏目')
-    creator: fields.ForeignKeyRelation['User']  = fields.ForeignKeyField('moedls.User',on_delete=fields.RESTRICT,null=False,related_name='contents',description='创建者')
+    topic: fields.ForeignKeyRelation['Topic']  = fields.ForeignKeyField('models.Topic',on_delete=fields.RESTRICT,null=False,related_name='contents',description='所属子站栏目')
+    creator: fields.ForeignKeyRelation['User']  = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='contents',description='创建者')
     cover_images: fields.ReverseRelation['ContentCoverImage']   ## 与内容封面图片一对多关系
     attachments: fields.ReverseRelation['ContentAttachments']    ## 与内容附件一对多关系
-    
     
     class Meta:
         table = 'content_content'
@@ -74,8 +70,51 @@ class Content(AbstractPKModel,MixinTimeFiled):
     
 
 class ContentCoverImage(AbstractPKModel,MixinTimeFiled):
-    pass
+    """
+    内容封面数据库模型
+        1.
+    """
+    name = fields.CharField(max_length=100,null=True,description='图片名称')
+    path = fields.CharField(max_length=300,null=False,description='图片位置')
+    content: fields.ForeignKeyRelation['Content'] = fields.ForeignKeyField('models.Content',on_delete=fields.CASCADE,null=False,related_name='cover_images',description='所属内容')
+    
+    class Meta:
+        table = 'content_cover_image'
+        table_description = '子站栏目内容封面图片数据模型'
+        ordering = ('id',)
+    
+    def __str__(self) -> str:
+        return self.name[:15]
 
 
-class ContentAttachments(AbstractPKModel,MixinTimeFiled):
-    pass
+class ContentAttachments(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
+    """
+    子站栏目内容附件数据模型
+        1.也存放一些与子站栏目内容无关联的附件
+    """
+    name = fields.CharField(max_length=100,null=True,description='附件名称')
+    path = fields.CharField(max_length=300,null=False,description='附件位置')
+    content: fields.ForeignKeyRelation['Content'] = fields.ForeignKeyField('models.Content',on_delete=fields.CASCADE,null=True,related_name='attachments',description='所属内容')
+    
+    class Meta:
+        table = 'content_attachments'
+        table_description = '子站栏目内容附件数据模型,也存放一些与子站栏目内容无关联的附件'
+        ordering = ('id',)
+    
+    def __str__(self) -> str:
+        return self.name[:15]
+
+
+@post_delete(ContentCoverImage)
+async def signal_post_delete(
+        sender, instance: ContentCoverImage, using_db
+) -> None:
+    print("ContentCoverImage model delete.", sender, instance, using_db)
+
+
+@post_delete(ContentAttachments)
+async def signal_post_delete(
+        sender, instance: ContentAttachments, using_db
+) -> None:
+    print("ContentAttachmentsmodel delete.", sender, instance, using_db)
+    

@@ -139,7 +139,7 @@ class Permission(AbstractPKModel,MixinTimeFiled):
     description = fields.CharField(max_length=300,null=True,description='备注')
     users: fields.ManyToManyRelation['User']
     groups: fields.ManyToManyRelation['Group']
-    site: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField("models.Site",related_name='permissions',null=False,on_delete=fields.CASCADE,description='所属子站')
+    site: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField("models.Site",related_name='permissions',null=True,on_delete=fields.CASCADE,description='所属子站')
     topic: fields.OneToOneRelation['Topic'] = fields.OneToOneField('models.Topic', related_name='permission',null=True,on_delete=fields.CASCADE,description='所属子站栏目')
 
     class Meta:

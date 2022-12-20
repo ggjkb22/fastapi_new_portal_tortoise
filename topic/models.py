@@ -2,7 +2,7 @@
 
 from tortoise import fields
 from enum import IntEnum
-from app.models import AbstractPKModel,MixinTimeFiled
+from app.models import AbstractPKModel,MixinTimeFiled,MixinViewCountFiled
 
 
 
@@ -14,7 +14,7 @@ class CustomTemplate(IntEnum):
     custom_two = 3          ## 定制模板2
     custom_three = 4        ## 定制模板3
 
-class Topic(AbstractPKModel,MixinTimeFiled):
+class Topic(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     """
     子站栏目模型
         1.与权限系统中的权限模型为一对一关系
@@ -27,7 +27,7 @@ class Topic(AbstractPKModel,MixinTimeFiled):
     title = fields.CharField(max_length=50,description='子站栏目名称')
     has_content = fields.BooleanField(default=True,description='是否有内容')
     custom_template = fields.IntEnumField(CustomTemplate,default=1,description='模板定制类型')
-    creator: fields.ForeignKeyRelation['User']  = fields.ForeignKeyField('moedls.User',on_delete=fields.RESTRICT,null=False,related_name='topics',description='创建者')
+    creator: fields.ForeignKeyRelation['User']  = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='topics',description='创建者')
     parent_topic: fields.ForeignKeyRelation['Topic']  = fields.ForeignKeyField('models.Topic',on_delete=fields.RESTRICT,null=True,related_name='subtopics',description='父栏目')
     subsite: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField('models.Site',related_name='topics',null=False,on_delete=fields.RESTRICT,description='所属子站')
     permission: fields.ReverseRelation['Permission']

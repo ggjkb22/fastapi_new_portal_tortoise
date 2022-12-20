@@ -4,6 +4,8 @@ from tortoise.contrib.fastapi import register_tortoise
 from .settings import Settings,get_settings,TORTOISE_ORM_CONFIG
 from auth.router import auth_router
 from subsite.router import subsite_router
+from .utils.start_end_event import detection_admin_inited
+
 
 
 settings = get_settings()
@@ -30,4 +32,8 @@ def get_app() -> FastAPI:
 
     
     ## 注册静态资源文件
+    @app.on_event("startup")
+    async def startup_event():
+        await detection_admin_inited()
+            
     return app

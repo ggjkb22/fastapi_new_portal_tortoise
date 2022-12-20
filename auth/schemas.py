@@ -1,5 +1,6 @@
 ## 数据验证模型
 
+from datetime import datetime,timedelta
 from typing import Optional,List,Set,Tuple
 from pydantic import BaseModel,Field,validator,constr
 from .models import PermissionLevel
@@ -10,7 +11,6 @@ class TokenResponse(BaseModel):
     """Token响应数据模型"""
     access_token: str
     token_type: str
-
 
 ## 权限数据模型
 class PermissionBase(BaseModel):
@@ -82,11 +82,10 @@ class GroupToDB(GroupBase):
     id: int
 
 
-
 ## 用户数据模型
 class UserBase(BaseModel):
     """用户基类数据模型"""
-    username: constr(max_length=50,min_length=6)    ## 简单的验证,constr等也可以代替Field
+    username: constr(max_length=50,min_length=2)    ## 简单的验证,constr等也可以代替Field
     description: Optional[str] = Field(default=None,max_length=300)
 
 
@@ -113,7 +112,16 @@ class UserCreate(UserBase):
 
 class UserResponse(UserBase):
     """用户响应数据模型"""
-    pass
-
+    create_datetime: datetime
+    modify_datetime: datetime
+    
     class Config:
         orm_mode = True
+        
+    @validator('create_datetime','modify_datetime')
+    def return_china_datetime(cls,value):
+        """
+        将UTC时间转化为北京时间
+        """
+        value = value + timedelta(hours=8)
+        return value
