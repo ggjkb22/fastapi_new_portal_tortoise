@@ -1,7 +1,6 @@
 ## 数据模型
 ## 一般是用于继承
 
-from datetime import timedelta
 from tortoise import fields,models
 
 
