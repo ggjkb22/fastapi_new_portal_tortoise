@@ -1,8 +1,8 @@
 """
 子站栏目内容的数据库模型
     ** 内容模型数据库模型(content_model)
-        1. 栏目的内容字段有很多,所以需要使用模型构造表单来筛选出需要的内容字段
-        2. 模型用于匹配栏目使用的内容字段,用于动态创建表单
+        1. 栏目的内容字段有很多,所以需要使用内容模型来筛选出需要的内容字段
+        2. 内容模型字段用于匹配栏目使用的内容字段,用于动态创建内容模型
 
     ** 内容数据库模型(content)
         1. 栏目内容的数据库模型中设置尽可能多的字段,供栏目content_model定制
@@ -17,6 +17,9 @@ from enum import IntEnum
 from app.models import AbstractPKModel,MixinTimeFiled,MixinViewCountFiled
 from topic.models import CustomTemplate
 
+
+
+
 class ContentStatus(IntEnum):
     """子站栏目内容的状态枚举类型"""
     draft = 0           ## 草稿
@@ -25,8 +28,7 @@ class ContentStatus(IntEnum):
     check_approve = 3   ## 审核通过
     recycle_bin = 4     ## 回收站
     
-
-
+    
 class Content(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     """
     内容数据库模型
@@ -86,6 +88,16 @@ class ContentCoverImage(AbstractPKModel,MixinTimeFiled):
     def __str__(self) -> str:
         return self.name[:15]
 
+@post_delete(ContentCoverImage)
+async def signal_post_delete(
+        sender, instance: ContentCoverImage, using_db
+) -> None:
+    """
+    ContentCoverImage实例删除信号
+        1.该实例被从数据库中删除后,调用该方法删除对应的文件
+    """
+    print("ContentCoverImage model delete.", sender, instance, using_db)
+
 
 class ContentAttachments(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     """
@@ -95,6 +107,7 @@ class ContentAttachments(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     name = fields.CharField(max_length=100,null=True,description='附件名称')
     path = fields.CharField(max_length=300,null=False,description='附件位置')
     content: fields.ForeignKeyRelation['Content'] = fields.ForeignKeyField('models.Content',on_delete=fields.CASCADE,null=True,related_name='attachments',description='所属内容')
+    uploader: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='attachments',description='上传者')
     
     class Meta:
         table = 'content_attachments'
@@ -105,16 +118,30 @@ class ContentAttachments(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
         return self.name[:15]
 
 
-@post_delete(ContentCoverImage)
-async def signal_post_delete(
-        sender, instance: ContentCoverImage, using_db
-) -> None:
-    print("ContentCoverImage model delete.", sender, instance, using_db)
-
-
 @post_delete(ContentAttachments)
 async def signal_post_delete(
         sender, instance: ContentAttachments, using_db
 ) -> None:
+    """
+    ContentAttachments实例删除信号
+        1.该实例被从数据库中删除后,调用该方法删除对应的文件
+    """
     print("ContentAttachmentsmodel delete.", sender, instance, using_db)
     
+
+
+class ConetntModel(AbstractPKModel,MixinTimeFiled):
+    """
+    栏目内容模型
+        1.栏目内容的模型字段有很多,所以需要使用内容模型来筛选出需要的内容字段
+    """
+    name = fields.CharField(max_length=100,null=False,description='内容模型名称')
+
+    
+    class Meta:
+        table = 'content_content_model'
+        table_description = '子站栏目内容模型'
+        ordering = ('id',)
+    
+    def __str__(self) -> str:
+        return self.name[:15]

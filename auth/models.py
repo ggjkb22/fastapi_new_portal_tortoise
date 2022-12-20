@@ -77,6 +77,7 @@ class User(AbstractPKModel,MixinTimeFiled):
     groups: fields.ManyToManyRelation['Group'] = fields.ManyToManyField('models.Group',related_name='users',through='auth_user_group')
     contents: fields.ReverseRelation['Content']
     topics: fields.ReverseRelation['Topic']
+    attachments: fields.ReverseRelation['ContentAttachments']
     permissions: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='users',through='auth_user_permission')
     
     
