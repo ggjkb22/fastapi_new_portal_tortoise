@@ -26,8 +26,6 @@ class ContentStatus(IntEnum):
     check_approve = 3   ## 审核通过
     recycle_bin = 4     ## 回收站
 
-
-
     
 class Content(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     """
@@ -39,12 +37,15 @@ class Content(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
         **内容访问数量
 
         **内容文本
-            1. 内容文本大多含有大量内容,虽然也可以使用ORM的only、defer等方法按需加载
+            1. 内容文本大多含有大量内容,虽然也可以使用ORM的only等方法按需加载
             2. 但为了保证不影响速度,还是将其单独分出来
 
         **内容拓展信息
             1. 内容的字段较多,为了加快前端的渲染,我们通过分表将不需要在后台第一个页面显示的数据单独分出去
             2. is_top 表示是否在该栏目置顶
+            
+        **内容类型模型:
+            1.与内容模型是一对多关系
     """
     title = fields.CharField(max_length=200,null=False,description='标题')
     status = fields.IntEnumField(ContentStatus,null=False,description='状态')
@@ -55,26 +56,69 @@ class Content(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     check_approve_datetime = fields.DatetimeField(null=True,description='审核通过时间')
     recycle_bin_datetime = fields.DatetimeField(null=True,description='加入回收站时间')
     authors = fields.CharField(max_length=100,default='',description='作者')
-    text = fields.TextField(default='',description='内容文本')
     custom_template = fields.IntEnumField(CustomTemplate,default=1,description='模板定制类型')
     topic: fields.ForeignKeyRelation['Topic'] = fields.ForeignKeyField('models.Topic',on_delete=fields.RESTRICT,null=False,related_name='contents',description='所属子站栏目')
     creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='contents',description='创建者')
-    cover_images: fields.ReverseRelation['ContentCoverImage']   ## 与内容封面图片一对多关系
-    attachments: fields.ReverseRelation['ContentAttachments']    ## 与内容附件一对多关系
+    content_type: fields.ForeignKeyRelation['ContentType'] = fields.ForeignKeyField('models.ContentType',on_delete=fields.RESTRICT,null=False,related_name='contents',description='内容类型')
+    content_text: fields.ReverseRelation['ContentText']             ## ContentText 一对一关系
+    cover_images: fields.ReverseRelation['ContentCoverImage']       ## 与内容封面图片一对多关系
+    attachments: fields.ReverseRelation['ContentAttachments']       ## 与内容附件一对多关系
     
     class Meta:
         table = 'content_content'
         table_description = '子站栏目内容数据模型'
-        ordering = ('-create_datetime','-modify_datetime')
+        ordering = ('is_top','-create_datetime','-modify_datetime')
     
-    def __str__(self) -> str:
-        return self.title[:15]
+
+class ContentText(AbstractPKModel):
+    """
+    内容的内容文本的数据库模型
+        1.因为该数据可能很长很大,因此我们为了Topic模型的加载速度,将其单独分出来(好像也是可以不分,然后用only做)
+    """
+    text = fields.TextField(default='',description='内容文本')
+    content: fields.OneToOneRelation['Content'] = fields.OneToOneField('models.Content',related_name='content_text')
+
+    class Meta:
+        table = 'content_content_text'
+        table_description = '内容的内容文本的数据库模型'
+        ordering = ('id',)
+        
+
+class ContentType(AbstractPKModel,MixinTimeFiled):
+    """
+    内容类型
+        1.用于动态生成内容的类型
+        2.内容类型可用于前端进行特定区域展示
+    """
+    name = fields.CharField(max_length=100,null=False,description='内容类型名称')
+    creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='content_types',description='创建者')
+    contents: fields.ReverseRelation['Content']       ## 与Content一对多关系
+
+    class Meta:
+        table = 'content_content_type'
+        table_description = '内容的内容类型的数据库模型'
+        ordering = ('id',)
+
+
+class ConetntModel(AbstractPKModel,MixinTimeFiled):
+    """
+    栏目内容模型
+        1.栏目内容的模型字段有很多,所以需要使用内容模型来筛选出需要的内容字段
+    """
+    name = fields.CharField(max_length=100,null=False,description='内容模型名称')
+    creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='content_models',description='创建者')
+    
+    class Meta:
+        table = 'content_content_model'
+        table_description = '子站栏目内容模型'
+        ordering = ('id',)
     
 
 class ContentCoverImage(AbstractPKModel,MixinTimeFiled):
     """
     内容封面数据库模型
-        1.
+        1.只存放与内容相关的图片(封面图)
+        2.其他图片应该存入别的数据模型
     """
     name = fields.CharField(max_length=100,null=True,description='图片名称')
     path = fields.CharField(max_length=300,null=False,description='图片位置')
@@ -85,19 +129,6 @@ class ContentCoverImage(AbstractPKModel,MixinTimeFiled):
         table = 'content_cover_image'
         table_description = '子站栏目内容封面图片数据模型'
         ordering = ('id',)
-    
-    def __str__(self) -> str:
-        return self.name[:15]
-
-@post_delete(ContentCoverImage)
-async def signal_post_delete(
-        sender, instance: ContentCoverImage, using_db
-) -> None:
-    """
-    ContentCoverImage实例删除信号
-        1.该实例被从数据库中删除后,调用该方法删除对应的文件
-    """
-    print("ContentCoverImage model delete.", sender, instance, using_db)
 
 
 class ContentAttachments(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
@@ -115,10 +146,20 @@ class ContentAttachments(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
         table_description = '子站栏目内容附件数据模型,也存放一些与子站栏目内容无关联的附件'
         ordering = ('id',)
     
-    def __str__(self) -> str:
-        return self.name[:15]
+    
 
-
+## 数据模型的信号
+@post_delete(ContentCoverImage)
+async def signal_post_delete(
+        sender, instance: ContentCoverImage, using_db
+) -> None:
+    """
+    ContentCoverImage实例删除信号
+        1.该实例被从数据库中删除后,调用该方法删除对应的文件
+    """
+    print("ContentCoverImage model delete.", sender, instance, using_db)
+    
+    
 @post_delete(ContentAttachments)
 async def signal_post_delete(
         sender, instance: ContentAttachments, using_db
@@ -129,24 +170,6 @@ async def signal_post_delete(
     """
     print("ContentAttachmentsmodel delete.", sender, instance, using_db)
     
-
-
-class ConetntModel(AbstractPKModel,MixinTimeFiled):
-    """
-    栏目内容模型
-        1.栏目内容的模型字段有很多,所以需要使用内容模型来筛选出需要的内容字段
-    """
-    name = fields.CharField(max_length=100,null=False,description='内容模型名称')
-    creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='content_models',description='创建者')
-
-    
-    class Meta:
-        table = 'content_content_model'
-        table_description = '子站栏目内容模型'
-        ordering = ('id',)
-    
-    def __str__(self) -> str:
-        return self.name[:15]
     
 
 from auth.models import User

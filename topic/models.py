@@ -17,7 +17,7 @@ class CustomTemplate(IntEnum):
 
 class Topic(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     """
-    子站栏目模型
+    子站栏目数据模型
         1.与权限系统中的权限模型为一对一关系
         2.与自身存在一对多关系,用以无限嵌套子栏目(邻接关系列表)
         3.与子站是多对一关系
@@ -26,12 +26,13 @@ class Topic(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
         5.has_content字段表示是否存在内容(如果为False,表示它是个"单页";如果has_content则显示"栏目页",否则直接显示"单页展示内容")
     """
     title = fields.CharField(max_length=50,description='子站栏目名称')
-    has_content = fields.BooleanField(default=True,description='是否有内容')
+    has_text = fields.BooleanField(default=True,description='是否有内容')
     custom_template = fields.IntEnumField(CustomTemplate,default=1,description='模板定制类型')
     creator: fields.ForeignKeyRelation['User']  = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='topics',description='创建者')
     parent_topic: fields.ForeignKeyRelation['Topic']  = fields.ForeignKeyField('models.Topic',on_delete=fields.RESTRICT,null=True,related_name='subtopics',description='父栏目')
     subsite: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField('models.Site',related_name='topics',null=False,on_delete=fields.RESTRICT,description='所属子站')
     permission: fields.ReverseRelation['Permission']
+    topic_text: fields.ReverseRelation['TopicText']     ## 与 TopicText 一对一关系
 
     class Meta:
         table = 'topic_topic'
@@ -41,6 +42,21 @@ class Topic(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     def __str__(self) -> str:
         return self.title[:15]
 
+
+class TopicText(AbstractPKModel):
+    """
+    子站栏目内容数据模型
+        1.Topic 的 has_content字段为True时,则一对一新增一个该记录
+        2.因为该数据可能很长很大,因此我们为了Topic模型的加载速度,将其单独分出来
+    """
+    text = fields.TextField(default='',description='内容文本')
+    topic: fields.OneToOneRelation['Topic'] = fields.OneToOneField('models.Topic',related_name='topic_text')
+
+    class Meta:
+        table = 'topic_topic_text'
+        table_description = '子站栏目内容数据模型'
+        ordering = ('id',)
+    
 
 from auth.models import User,Permission
 from subsite.models import Site

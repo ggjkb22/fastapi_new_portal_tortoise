@@ -5,6 +5,7 @@ from .dependencies import create_group_depends,create_user_depends
 from .models import User,Group,UserGroupRel
 from .schemas import UserResponse,GroupResponse,TokenResponse
 from .login.dependencies import user_login,get_current_user
+from content.models import Content
 
 
 auth_router = APIRouter()
@@ -19,8 +20,7 @@ async def register_user_route(current_user: User=Depends(get_current_user),creat
 
 @auth_router.get('/get-myself-info/',response_model=UserResponse)
 async def get_myself_info(current_user: User=Depends(get_current_user)):
-    a = await current_user.cover_images.all()
-    print(a)
+    print(Content._meta.db_fields)
     return current_user
 
 ## 用户组

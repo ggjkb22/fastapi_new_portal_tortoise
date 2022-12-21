@@ -77,13 +77,13 @@ class User(AbstractPKModel,MixinTimeFiled):
     description = fields.CharField(max_length=300,null=True,description='备注')
     groups: fields.ManyToManyRelation['Group'] = fields.ManyToManyField('models.Group',related_name='users',through='auth_user_group')
     permissions: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='users',through='auth_user_permission')
-    sites: fields.ReverseRelation['Site']
-    topics: fields.ReverseRelation['Topic']
-    contents: fields.ReverseRelation['Content']
-    cover_images: fields.ReverseRelation['ContentCoverImage']
-    attachments: fields.ReverseRelation['ContentAttachments']
-    content_models: fields.ReverseRelation['ConetntModel']
-    
+    sites: fields.ReverseRelation['Site']                           ## 与 Site 一对多
+    topics: fields.ReverseRelation['Topic']                         ## 与 Topic 一对多
+    contents: fields.ReverseRelation['Content']                     ## 与 Content 一对多
+    cover_images: fields.ReverseRelation['ContentCoverImage']       ## 与 CoverImage 一对多
+    attachments: fields.ReverseRelation['ContentAttachments']       ## 与 ContentAttachments 一对多
+    content_models: fields.ReverseRelation['ConetntModel']          ## 与 ConetntModel 一对多
+    content_types:  fields.ReverseRelation['ContentType']           ## 与 ContentType 一对多
     
     class Meta:
         table = 'auth_user'
@@ -118,8 +118,8 @@ class Group(AbstractPKModel,MixinTimeFiled):
     """
     name = fields.CharField(max_length=50,unique=True,null=False,description='用户组名')
     description = fields.CharField(max_length=300,null=True,description='备注')
-    users: fields.ManyToManyRelation['User']
     permissions: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='groups',through='auth_group_permission')
+    users: fields.ManyToManyRelation['User']        ## 与 User 多对多
     
     class Meta:
         table = 'auth_group'
@@ -142,10 +142,10 @@ class Permission(AbstractPKModel,MixinTimeFiled):
     code_name = fields.CharField(max_length=50,unique=True,null=False,description='权限代码')
     name = fields.CharField(max_length=50,unique=True,null=False,description='权限名称')
     description = fields.CharField(max_length=300,null=True,description='备注')
-    users: fields.ManyToManyRelation['User']
-    groups: fields.ManyToManyRelation['Group']
     site: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField("models.Site",related_name='permissions',null=True,on_delete=fields.CASCADE,description='所属子站')
     topic: fields.OneToOneRelation['Topic'] = fields.OneToOneField('models.Topic', related_name='permission',null=True,on_delete=fields.CASCADE,description='所属子站栏目')
+    users: fields.ManyToManyRelation['User']        ## 与 User 多对多
+    groups: fields.ManyToManyRelation['Group']      ## 与 Group 多对多
 
     class Meta:
         table = 'auth_permission'
@@ -161,4 +161,4 @@ class Permission(AbstractPKModel,MixinTimeFiled):
 ## 不放在开头,用以避免"导入追尾"
 from topic.models import Topic
 from subsite.models import Site
-from content.models import Content,ContentCoverImage,ConetntModel,ContentAttachments
+from content.models import Content,ContentCoverImage,ConetntModel,ContentAttachments,ContentType

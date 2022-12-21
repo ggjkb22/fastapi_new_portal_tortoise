@@ -4,7 +4,6 @@ from app.models import AbstractPKModel,MixinTimeFiled,MixinViewCountFiled
 
 
 
-
 class Site(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     """
     子站模型
@@ -20,7 +19,6 @@ class Site(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     permissions: fields.ReverseRelation['Permission']
     creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='sites',description='创建者')
     
-
     class Meta:
         table = 'subsite_site'
         table_description = '子站数据模型'
