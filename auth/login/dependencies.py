@@ -18,7 +18,6 @@ settings = get_settings()
 async def _authenticate_user(username:str,password:str):
     """验证用户密码的依赖"""
     user = await get_user(username=username)
-    print(user.check_password(password))
     if (user is None) or user.check_password(password) is False:
         return False
     return user

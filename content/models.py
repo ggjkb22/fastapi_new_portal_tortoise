@@ -11,10 +11,13 @@
         1.指明内容的类型(图文、焦点等),供前端进行特殊内容的显示
 """
 
+from datetime import datetime
+from enum import IntEnum,Enum
+from aenum import extend_enum
 from tortoise import fields
 from tortoise.signals import post_delete
-from enum import IntEnum
 from app.models import AbstractPKModel,MixinTimeFiled,MixinViewCountFiled
+from app.settings import get_settings
 from topic.models import CustomTemplate
 
 
@@ -25,6 +28,26 @@ class ContentStatus(IntEnum):
     check_back = 2      ## 退回修改
     check_approve = 3   ## 审核通过
     recycle_bin = 4     ## 回收站
+
+def generate_content_modelfield_allow():
+    """动态生成内容模型字段允许的字段名的枚举类型"""
+    class ContentModelFieldAllow(Enum):
+        """
+        内容模型字段允许的字段名的枚举类型
+            1.使用aenum.extend_enum动态生成枚举字段
+        """
+        pass
+    
+    settings = get_settings()
+    content_model_fields = Content._meta.fields
+    minxin_time_fields = {attr for attr in dir(MixinTimeFiled) if not callable(getattr(MixinTimeFiled,attr)) and not attr.startswith("_")}
+    minxin_viewcount_fields = {attr for attr in dir(MixinViewCountFiled) if not callable(getattr(MixinViewCountFiled,attr)) and not attr.startswith("_")}
+    allow_content_model_fields = content_model_fields - minxin_time_fields - minxin_viewcount_fields - settings.EXCLUDE_CONTENT_FIELD
+    
+    for field_name in allow_content_model_fields:
+        extend_enum(ContentModelFieldAllow,field_name,field_name)
+    return ContentModelFieldAllow
+
 
     
 class Content(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
@@ -55,6 +78,7 @@ class Content(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     is_top_datetime = fields.DatetimeField(null=True,description='置顶时间')
     check_approve_datetime = fields.DatetimeField(null=True,description='审核通过时间')
     recycle_bin_datetime = fields.DatetimeField(null=True,description='加入回收站时间')
+    sort_datetime = fields.DatetimeField(null=True,description='内容排序时间')
     authors = fields.CharField(max_length=100,default='',description='作者')
     custom_template = fields.IntEnumField(CustomTemplate,default=1,description='模板定制类型')
     topic: fields.ForeignKeyRelation['Topic'] = fields.ForeignKeyField('models.Topic',on_delete=fields.RESTRICT,null=False,related_name='contents',description='所属子站栏目')
@@ -67,7 +91,7 @@ class Content(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     class Meta:
         table = 'content_content'
         table_description = '子站栏目内容数据模型'
-        ordering = ('is_top','-create_datetime','-modify_datetime')
+        ordering = ('is_top','-is_top_datetime','-sort_datetime','-create_datetime','-modify_datetime')
     
 
 class ContentText(AbstractPKModel):
@@ -145,7 +169,6 @@ class ContentAttachments(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
         table = 'content_attachments'
         table_description = '子站栏目内容附件数据模型,也存放一些与子站栏目内容无关联的附件'
         ordering = ('id',)
-    
     
 
 ## 数据模型的信号

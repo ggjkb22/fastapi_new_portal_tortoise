@@ -1,6 +1,6 @@
 from functools import lru_cache
 from pydantic import BaseSettings
-from typing import List
+from typing import List,Set
 from fastapi.security import OAuth2PasswordBearer
 
 class Settings(BaseSettings):
@@ -20,6 +20,19 @@ class Settings(BaseSettings):
     ]
     CORS_ALLOW_METHODS: List[str] = ["*"]
     CORS_ALLOW_HEADERS: List[str] = ["*"]
+    
+    ## 自定义配置
+    EXCLUDE_CONTENT_FIELD: Set[str] = {
+        ## 不允许自定义的Content字段(ContentType的字段类型由枚举类动态构造)
+        'id',
+        'status',
+        'check_back_reason',
+        'check_back_datetime',
+        'check_approve_datetime',
+        'recycle_bin_datetime',
+        'creator',
+        'topic',
+    }           
 
     class Config:
         env_file = ".env"
