@@ -129,26 +129,33 @@ class ConetntModel(AbstractPKModel,MixinTimeFiled):
     """
     栏目内容模型
         1.栏目内容的模型字段有很多,所以需要使用内容模型来筛选出需要的内容字段
+        2.与ConetntModelField是一对多关系
     """
     name = fields.CharField(max_length=100,null=False,description='内容模型名称')
     creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='content_models',description='创建者')
-    content_model_fields: fields.ReverseRelation['Content']       ## 与Content一对多关系
+    content_model_fields: fields.ReverseRelation['ConetntModelField']       ## 与ConetntModelField一对多关系
     
     class Meta:
         table = 'content_content_model'
         table_description = '子站栏目内容模型数据库模型'
         ordering = ('id',)
-        
+
 
 class ConetntModelField(AbstractPKModel):
-    
+    """
+    栏目内容模型字段
+        1.与ConetntModel是多对一关系
+    """
+    field = fields.CharEnumField(generate_content_modelfield_allow(),null=False,description='内容模型字段')
+    label = fields.CharField(max_length=50,null=False,description='内容模型字段名称')
+    model: fields.ForeignKeyRelation['ConetntModel'] = fields.ForeignKeyField('models.ConetntModel',on_delete=fields.CASCADE,null=False,related_name='content_model_fields',description='所属内容模型')
     
     class Meta:
         table = 'content_content_model_field'
         table_description = '子站栏目内容模型字段数据库模型'
         ordering = ('id',)
     
-
+    
 class ContentCoverImage(AbstractPKModel,MixinTimeFiled):
     """
     内容封面数据库模型
