@@ -45,7 +45,8 @@ def generate_content_modelfield_allow():
     allow_content_model_fields = content_model_fields - minxin_time_fields - minxin_viewcount_fields - settings.EXCLUDE_CONTENT_FIELD
     
     for field_name in allow_content_model_fields:
-        extend_enum(ContentModelFieldAllow,field_name,field_name)
+        name_and_value = str(field_name)
+        extend_enum(ContentModelFieldAllow,name_and_value,name_and_value)
     return ContentModelFieldAllow
 
 
@@ -131,10 +132,20 @@ class ConetntModel(AbstractPKModel,MixinTimeFiled):
     """
     name = fields.CharField(max_length=100,null=False,description='内容模型名称')
     creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='content_models',description='创建者')
+    content_model_fields: fields.ReverseRelation['Content']       ## 与Content一对多关系
     
     class Meta:
         table = 'content_content_model'
-        table_description = '子站栏目内容模型'
+        table_description = '子站栏目内容模型数据库模型'
+        ordering = ('id',)
+        
+
+class ConetntModelField(AbstractPKModel):
+    
+    
+    class Meta:
+        table = 'content_content_model_field'
+        table_description = '子站栏目内容模型字段数据库模型'
         ordering = ('id',)
     
 

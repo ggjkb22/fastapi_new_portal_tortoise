@@ -5,8 +5,7 @@ from .dependencies import create_group_depends,create_user_depends
 from .models import User,Group,UserGroupRel
 from .schemas import UserResponse,GroupResponse,TokenResponse
 from .login.dependencies import user_login,get_current_user
-from content.models import Content
-from app.models import AbstractPKModel,MixinTimeFiled,MixinViewCountFiled
+from content.models import generate_content_modelfield_allow
 
 
 auth_router = APIRouter()
@@ -21,9 +20,6 @@ async def register_user_route(current_user: User=Depends(get_current_user),creat
 
 @auth_router.get('/get-myself-info/',response_model=UserResponse)
 async def get_myself_info(current_user: User=Depends(get_current_user)):
-    content_model_fields = Content._meta.fields
-
-    print(content_model_fields - minxin_time_fields - minxin_viewcount_fields)
     return current_user
 
 ## 用户组
