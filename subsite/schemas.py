@@ -1,5 +1,6 @@
 ## 数据模型
 
+from datetime import datetime
 from pydantic import BaseModel,Field,constr,validator
 from typing import List,Optional
 
@@ -30,5 +31,6 @@ class SiteCreate(SiteBase):
 class SiteResponse(SiteBase):
     """站点数据模型响应类"""
     id: int
-
+    create_datetime: datetime
+    modify_datetime: datetime
         

@@ -14,7 +14,6 @@ class CustomTemplate(IntEnum):
     custom_three = 4        ## 定制模板3
 
 
-
 class Topic(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
     """
     子站栏目数据模型
@@ -24,9 +23,10 @@ class Topic(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
         4.与用户是多对一关系
         4.与content_model(内容模型)是多对一关系
         5.has_content字段表示是否存在内容(如果为False,表示它是个"单页";如果has_content则显示"栏目页",否则直接显示"单页展示内容")
+        6.parent_topic为空则表示
     """
-    title = fields.CharField(max_length=50,description='子站栏目名称')
-    has_text = fields.BooleanField(default=True,description='是否有内容')
+    title = fields.CharField(max_length=50,null=False,description='子站栏目名称')
+    has_text = fields.BooleanField(default=False,description='是否有内容')
     custom_template = fields.IntEnumField(CustomTemplate,default=1,description='模板定制类型')
     creator: fields.ForeignKeyRelation['User']  = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='topics',description='创建者')
     parent_topic: fields.ForeignKeyRelation['Topic']  = fields.ForeignKeyField('models.Topic',on_delete=fields.RESTRICT,null=True,related_name='subtopics',description='父栏目')
@@ -50,7 +50,7 @@ class TopicText(AbstractPKModel):
         2.因为该数据可能很长很大,因此我们为了Topic模型的加载速度,将其单独分出来
     """
     text = fields.TextField(default='',description='内容文本')
-    topic: fields.OneToOneRelation['Topic'] = fields.OneToOneField('models.Topic',related_name='topic_text')
+    topic: fields.OneToOneRelation['Topic'] = fields.OneToOneField('models.Topic',null=False,related_name='topic_text')
 
     class Meta:
         table = 'topic_topic_text'

@@ -10,6 +10,7 @@ settings = get_settings()
 
 @atomic()
 async def detection_admin_inited():
+    """自动初始化管理员及权限"""
     admin_user = await auth_curd.get_user(username=settings.AUTH_INIT_ADMIN_USERNAME)
     if admin_user is None:
         print("检测到首次开启服务,正在初始化管理员及相关权限")
@@ -33,9 +34,3 @@ async def detection_admin_inited():
     else:
         print("检测到非首次开启服务,无需初始化管理员及相关权限")
         
-
-# async def register_event(app):
-#     ## 启动事件函数
-
-    
-
