@@ -27,12 +27,12 @@ class TopicBase(BaseModel):
         return value
 
 class TopicCreate(TopicBase):
-    """站点数据模型响应类"""
+    """站点栏目数据模型响应类"""
     pass
 
 
-class TopicBase(TopicBase):
-    """站点数据模型响应类"""
+class TopicResponse(TopicBase):
+    """站点栏目数据模型响应类"""
     id: int
     create_datetime: datetime
     modify_datetime: datetime
