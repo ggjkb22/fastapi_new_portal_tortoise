@@ -1,5 +1,6 @@
 ## 路由与视图
 
+import os
 from uuid import uuid1
 from typing import Dict,List,Optional
 from pydantic import constr
@@ -17,12 +18,14 @@ async def upload_images(*,image: UploadFile=File(...,description='图片上传')
     """上传单个图片"""
     ## 生成当天日期的文件夹
     save_folder = GenerateAttachmentDatePath('images')()
-    save_image_name = 
-    async with aiofiles.open()
+    save_image_name_uuid1 = str(uuid1())
+    save_image_name = f"{save_image_name_uuid1[:8]}{save_image_name_uuid1[19:23]}_{image.filename}"
+    save_image_path = os.path.join(save_folder,save_image_name)
+    async with aiofiles.open(save_image_path,'wb') as f:
+        await f.write(await image.read())
     return {
         'filename':image.filename,
         'content_type':image.content_type,
-        'guess_content_type':
     }
 
 
