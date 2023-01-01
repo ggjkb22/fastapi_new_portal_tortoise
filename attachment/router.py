@@ -19,7 +19,8 @@ async def upload_images(*,image: UploadFile=File(...,description='图片上传')
     ## 生成当天日期的文件夹
     save_folder = GenerateAttachmentDatePath('images')()
     save_image_name_uuid1 = str(uuid1())
-    save_image_name = f"{save_image_name_uuid1[:8]}{save_image_name_uuid1[19:23]}_{image.filename}"
+    save_image_name_list = image.filename.rsplit('.',maxsplit=1)
+    save_image_name = f"{save_image_name_list[0]}{save_image_name_uuid1[:8]}{save_image_name_uuid1[19:23]}.{save_image_name_list[1]}"
     save_image_path = os.path.join(save_folder,save_image_name)
     async with aiofiles.open(save_image_path,'wb') as f:
         await f.write(await image.read())
