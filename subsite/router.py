@@ -11,7 +11,7 @@ subsite_router = APIRouter()
 
 ## 子站
 @subsite_router.post('/create-subsite/',response_model=SiteResponse)
-async def register_subsite_route(subsite: Site=Depends(create_subsite_depends)):
+async def create_subsite_route(subsite: Site=Depends(create_subsite_depends)):
     return subsite
 
 

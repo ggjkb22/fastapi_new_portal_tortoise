@@ -80,9 +80,9 @@ class User(AbstractPKModel,MixinTimeFiled):
     sites: fields.ReverseRelation['Site']                           ## 与 Site 一对多
     topics: fields.ReverseRelation['Topic']                         ## 与 Topic 一对多
     contents: fields.ReverseRelation['Content']                     ## 与 Content 一对多
-    cover_images: fields.ReverseRelation['ContentCoverImage']       ## 与 CoverImage 一对多
-    attachments: fields.ReverseRelation['ContentAttachments']       ## 与 ContentAttachments 一对多
-    content_models: fields.ReverseRelation['ConetntModel']          ## 与 ConetntModel 一对多
+    attachment_images: fields.ReverseRelation['AttachmentImage']       ## 与 AttachmentImage 一对多
+    attachment_files: fields.ReverseRelation['AttachmentFile']       ## 与 AttachmentFile 一对多
+    # content_models: fields.ReverseRelation['ConetntModel']          ## 与 ConetntModel 一对多
     content_types:  fields.ReverseRelation['ContentType']           ## 与 ContentType 一对多
     
     class Meta:
@@ -161,4 +161,7 @@ class Permission(AbstractPKModel,MixinTimeFiled):
 ## 不放在开头,用以避免"导入追尾"
 from topic.models import Topic
 from subsite.models import Site
-from content.models import Content,ContentCoverImage,ConetntModel,ContentAttachments,ContentType
+# from content.models import Content,ContentCoverImage,ConetntModel,ContentAttachments,ContentType
+from content.models import Content,ContentType
+from attachment.models import AttachmentImage,AttachmentFile
+

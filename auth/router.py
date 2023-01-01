@@ -5,7 +5,6 @@ from .dependencies import create_group_depends,create_user_depends
 from .models import User,Group,UserGroupRel
 from .schemas import UserResponse,GroupResponse,TokenResponse
 from .login.dependencies import user_login,get_current_user
-from content.models import generate_content_modelfield_allow
 
 
 auth_router = APIRouter()
@@ -13,7 +12,7 @@ auth_router = APIRouter()
 
 ## 用户
 @auth_router.post('/register-user/',response_model=UserResponse)
-async def register_user_route(current_user: User=Depends(get_current_user),created_user: User=Depends(create_user_depends)):
+async def register_user_route(created_user: User=Depends(create_user_depends)):
     """注册用户"""
     # await asyncio.sleep(5)
     return created_user

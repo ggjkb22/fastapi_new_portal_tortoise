@@ -1,7 +1,12 @@
+
+import os
 from functools import lru_cache
 from pydantic import BaseSettings
 from typing import List,Set
 from fastapi.security import OAuth2PasswordBearer
+
+
+base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 class Settings(BaseSettings):
     ## JWT 身份验证配置
@@ -22,18 +27,21 @@ class Settings(BaseSettings):
     CORS_ALLOW_HEADERS: List[str] = ["*"]
     
     ## 自定义配置
-    EXCLUDE_CONTENT_FIELD: Set[str] = {
-        ## 不允许自定义的Content字段(ContentType的字段类型由枚举类动态构造)
-        'id',
-        'status',
-        'check_back_reason',
-        'check_back_datetime',
-        'check_approve_datetime',
-        'recycle_bin_datetime',
-        'creator',
-        'topic',
-    }           
+    MEDIA_BASE_PATH:str = os.path.join(base_dir,'media')        ## 文件上传位置
 
+    # EXCLUDE_CONTENT_FIELD: Set[str] = {
+    #     ## 不允许自定义的Content字段(ContentType的字段类型由枚举类动态构造)
+    #     'id',
+    #     'status',
+    #     'check_back_reason',
+    #     'check_back_datetime',
+    #     'check_approve_datetime',
+    #     'recycle_bin_datetime',
+    #     'creator',
+    #     'topic',
+    # }    
+
+    
     class Config:
         env_file = ".env"
 
@@ -51,7 +59,7 @@ TORTOISE_ORM_CONFIG = {
     "connections": {"mysql_connect": settings.MYSQL_URL},
     "apps": {
         "models": {
-            "models": ["auth.models","subsite.models","topic.models","content.models","aerich.models",],
+            "models": ["auth.models","subsite.models","topic.models","content.models","attachment.models","aerich.models",],
             "default_connection": "mysql_connect",
         },
     },

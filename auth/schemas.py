@@ -2,7 +2,7 @@
 
 from datetime import datetime,timedelta
 from typing import Optional,List,Set,Tuple
-from pydantic import BaseModel,Field,validator,constr
+from pydantic import BaseModel,Field,validator,constr,conint
 from .models import PermissionLevel
 
 
@@ -56,7 +56,7 @@ class GroupBase(BaseModel):
 
 class GroupCreate(GroupBase):
     """创建用户组数据模型"""
-    permissions: Set[Tuple[int,PermissionLevel]] = set()
+    permissions: Set[Tuple[conint(ge=1),PermissionLevel]] = set()
         
     @validator('permissions')
     def check_permissions(cls,values):
@@ -95,8 +95,8 @@ class UserCreate(UserBase):
         1.权限与User的定义方式相同
     """
     password: str = Field(...,max_length=20,min_length=8)
-    groups: Set[int] = set()
-    permissions: Set[Tuple[int,PermissionLevel]] = set()
+    groups: Set[conint(ge=1)] = set()
+    permissions: Set[Tuple[conint(ge=1),PermissionLevel]] = set()
     
     @validator('permissions')
     def check_permissions(cls,values):
@@ -118,10 +118,10 @@ class UserResponse(UserBase):
     class Config:
         orm_mode = True
         
-    @validator('create_datetime','modify_datetime')
-    def return_china_datetime(cls,value):
-        """
-        将UTC时间转化为北京时间
-        """
-        value = value + timedelta(hours=8)
-        return value
+    # @validator('create_datetime','modify_datetime')
+    # def return_china_datetime(cls,value):
+    #     """
+    #     将UTC时间转化为北京时间
+    #     """
+    #     value = value + timedelta(hours=8)
+    #     return value

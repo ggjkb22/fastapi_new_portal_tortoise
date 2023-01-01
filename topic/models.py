@@ -21,16 +21,19 @@ class Topic(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
         2.与自身存在一对多关系,用以无限嵌套子栏目(邻接关系列表)
         3.与子站是多对一关系
         4.与用户是多对一关系
-        4.与content_model(内容模型)是多对一关系
-        5.has_content字段表示是否存在内容(如果为False,表示它是个"单页";如果has_content则显示"栏目页",否则直接显示"单页展示内容")
-        6.parent_topic为空则表示
+        5.与内容模型是多对一关系
+        6.与content_model(内容模型)是多对一关系
+        7.has_content字段表示是否存在内容(如果为False,表示它是个"单页";如果has_content则显示"栏目页",否则直接显示"单页展示内容")
+        8.parent_topic为空则表示
     """
-    title = fields.CharField(max_length=50,null=False,description='子站栏目名称')
+    title = fields.CharField(max_length=50,null=False,unique=True,description='子站栏目名称')
+    prefix_path = fields.CharField(max_length=100,null=False,unique=True,description='子站栏目路由前缀')
     has_text = fields.BooleanField(default=False,description='是否有内容')
     custom_template = fields.IntEnumField(CustomTemplate,default=1,description='模板定制类型')
     creator: fields.ForeignKeyRelation['User']  = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='topics',description='创建者')
     parent_topic: fields.ForeignKeyRelation['Topic']  = fields.ForeignKeyField('models.Topic',on_delete=fields.RESTRICT,null=True,related_name='subtopics',description='父栏目')
     subsite: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField('models.Site',related_name='topics',null=False,on_delete=fields.RESTRICT,description='所属子站')
+    # content_model: fields.ForeignKeyRelation['ConetntModel'] = fields.ForeignKeyField('models.ConetntModel',related_name='topics',null=False,on_delete=fields.RESTRICT,description='内容模型')
     permission: fields.ReverseRelation['Permission']
     topic_text: fields.ReverseRelation['TopicText']     ## 与 TopicText 一对一关系
 
@@ -60,3 +63,4 @@ class TopicText(AbstractPKModel):
 
 from auth.models import User,Permission
 from subsite.models import Site
+# from content.models import ConetntModel

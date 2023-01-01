@@ -2,10 +2,13 @@
 from fastapi import Depends,HTTPException,status
 from .schemas import UserCreate,PermissionCreate,GroupCreate
 from . import curd
+from .login.dependencies import get_current_user
+from .models import User
+
 
 
 ## 用户
-async def create_user_depends(user_create_data: UserCreate,):
+async def create_user_depends(*,current_user: User=Depends(get_current_user),user_create_data: UserCreate):
     """创建用户依赖项"""
     try:
         user = await curd.create_user(user_create_data=user_create_data)
@@ -15,7 +18,7 @@ async def create_user_depends(user_create_data: UserCreate,):
 
 
 ## 用户组
-async def create_group_depends(group_create_data: GroupCreate):
+async def create_group_depends(*,current_user: User=Depends(get_current_user),group_create_data: GroupCreate):
     """创建用户组依赖项"""
     try:
         group = await curd.create_group(group_create_data=group_create_data)

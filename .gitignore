@@ -1,5 +1,6 @@
 fastapi_virtual/
 migrations/
+media/
 *.sqlite3
 .git/
 *.pyc

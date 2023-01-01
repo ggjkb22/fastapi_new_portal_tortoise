@@ -11,13 +11,13 @@ class Site(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
         2.字段null参数表示字段记录是否可以为空(默认为Flase,不能为空)
     """
     name = fields.CharField(max_length=100,unique=True,null=False,description='站点名称')
-    prefix_path = fields.CharField(max_length=100,unique=True,null=False,description='站点路径前缀')
+    prefix_path = fields.CharField(max_length=100,unique=True,null=False,description='站点路径路由前缀')
     reception_logo = fields.CharField(max_length=200,null=True,description='前台logo')
     backstage_logo = fields.CharField(max_length=200,null=True,description='后台logo')
     recycled_delete_days = fields.IntField(default=30,description='回收站定期清理时间(单位:天)')
+    creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='sites',description='创建者')
     topics: fields.ReverseRelation['Topic']
     permissions: fields.ReverseRelation['Permission']
-    creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='sites',description='创建者')
     
     class Meta:
         table = 'subsite_site'
