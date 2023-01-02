@@ -6,8 +6,6 @@ from typing import List,Set
 from fastapi.security import OAuth2PasswordBearer
 
 
-base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-
 class Settings(BaseSettings):
     ## JWT 身份验证配置
     JWT_SECRET_KEY: str
@@ -27,7 +25,14 @@ class Settings(BaseSettings):
     CORS_ALLOW_HEADERS: List[str] = ["*"]
     
     ## 自定义配置
-    MEDIA_BASE_PATH:str = os.path.join(base_dir,'media')        ## 文件上传位置
+    ### 文件上传配置
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     ## 项目根目录
+    MEDIA_BASE_FOLDER_NAME = 'media'                                           ## 文件上传文件夹名称
+    MEDIA_BASE_PATH:str = os.path.join(BASE_DIR,MEDIA_BASE_FOLDER_NAME)        ## 文件上传位置
+    IMAGE_UPLOAD_MAXSIZE = 20971520         ## 图片上传最大大小20MB(单位:字节)
+    IMAGE_UPLOAD_ALLOW_FORMAT = [".gif",".png", ".jpg", ".jpeg",".bmp",".webp"]          ## 图片上传允许格式
+    FILE_UPLOAD_MAXSIZE = 52428800          ## 文件上传最大大小50MB(单位:字节)
+    FILE_UPLOAD_ALLOW_FORMAT = [".rar", ".doc", ".docx", ".zip", ".pdf", ".txt", ".swf", ".xlsx",".xls",".ppt",".gif",".png", ".jpg", ".jpeg",".bmp",".mp4", ".flv",".avi",".mpg",".wmv",".3gp", ".mov", ".asf", ".asx", ".vob",".wmv9", ".rm", ".rmvb",".mp3",".wma",".flac",".aac,",".mmf",".amr,",".m4a",".m4r",".ogg",".eav",".wv",".ofd"]
 
     # EXCLUDE_CONTENT_FIELD: Set[str] = {
     #     ## 不允许自定义的Content字段(ContentType的字段类型由枚举类动态构造)

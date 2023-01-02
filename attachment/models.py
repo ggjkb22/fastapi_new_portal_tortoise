@@ -20,7 +20,7 @@ class AttachmentImage(AbstractPKModel,MixinTimeFiled):
         ordering = ('id',)
 
 
-class AttachmentFile(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
+class AttachmentFile(AbstractPKModel,MixinTimeFiled):
     """上传文件数据库模型"""
     name = fields.CharField(max_length=100,null=True,description='附件名称')
     path = fields.CharField(max_length=300,null=False,description='附件位置')
