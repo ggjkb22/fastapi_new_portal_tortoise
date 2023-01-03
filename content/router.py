@@ -10,16 +10,16 @@ from .schemas import ContentTypeResponse,ContentResponse
 content_router = APIRouter()
 
 ## 内容类型
-@content_router.post('/create-content-type/',response_model=ContentTypeResponse)
+@content_router.post('/create-content-type/',summary='创建内容类型',response_model=ContentTypeResponse)
 async def create_content_type_route(content_type: ContentType=Depends(create_content_type_depends)):
-    """创建内容类型的视图函数"""
+    """创建内容类型"""
     return content_type
 
 
 ## 内容
-@content_router.post('/create-content/',response_model=ContentResponse)
+@content_router.post('/create-content/',summary='创建内容',response_model=ContentResponse)
 async def create_content_route(content:Dict=Depends(create_content_depends)):
-    """创建内容的视图函数"""
+    """创建内容"""
     return content
 
 

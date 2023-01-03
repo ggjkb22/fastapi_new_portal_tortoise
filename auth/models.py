@@ -72,7 +72,7 @@ class User(AbstractPKModel,MixinTimeFiled):
         3.继承所属Group的Permission
         4.与Topic一对多关系
     """
-    username = fields.CharField(max_length=50,null=False,unique=True,description='用户名')
+    username = fields.CharField(max_length=50,null=False,unique=True,index=True,description='用户名')
     hashed_password = fields.CharField(max_length=256,null=True,description='密码哈希')
     description = fields.CharField(max_length=300,null=True,description='备注')
     groups: fields.ManyToManyRelation['Group'] = fields.ManyToManyField('models.Group',related_name='users',through='auth_user_group')
@@ -116,7 +116,7 @@ class Group(AbstractPKModel,MixinTimeFiled):
         1.与User多对多关系
         2.与Permission多对多关系
     """
-    name = fields.CharField(max_length=50,unique=True,null=False,description='用户组名')
+    name = fields.CharField(max_length=50,unique=True,null=False,index=True,description='用户组名')
     description = fields.CharField(max_length=300,null=True,description='备注')
     permissions: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',related_name='groups',through='auth_group_permission')
     users: fields.ManyToManyRelation['User']        ## 与 User 多对多

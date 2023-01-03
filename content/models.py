@@ -49,7 +49,7 @@ class Content(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
         **内容类型模型:
             1.与内容模型是一对多关系
     """
-    title = fields.CharField(max_length=200,null=False,description='标题')
+    title = fields.CharField(max_length=200,null=False,index=True,description='标题')
     status = fields.IntEnumField(ContentStatus,null=False,description='状态')
     check_back_reason = fields.CharField(max_length=500,null=True,description='退回修改原因')
     check_back_datetime = fields.DatetimeField(null=True,description='退回修改时间')

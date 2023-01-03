@@ -8,7 +8,8 @@ from .schemas import TopicResponse
 
 topic_router = APIRouter()
 
-## 子站
-@topic_router.post('/create-topic/',response_model=TopicResponse)
+## 子站栏目
+@topic_router.post('/create-topic/',summary='创建子站栏目',response_model=TopicResponse)
 async def create_topic_route(topic: Dict=Depends(create_topic_depends)):
+    """创建子站栏目"""
     return topic

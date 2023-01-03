@@ -26,8 +26,8 @@ class Topic(AbstractPKModel,MixinTimeFiled,MixinViewCountFiled):
         7.has_content字段表示是否存在内容(如果为False,表示它是个"单页";如果has_content则显示"栏目页",否则直接显示"单页展示内容")
         8.parent_topic为空则表示
     """
-    title = fields.CharField(max_length=50,null=False,unique=True,description='子站栏目名称')
-    prefix_path = fields.CharField(max_length=100,null=False,unique=True,description='子站栏目路由前缀')
+    title = fields.CharField(max_length=50,null=False,unique=True,index=True,description='子站栏目名称')
+    prefix_path = fields.CharField(max_length=100,null=False,unique=True,index=True,description='子站栏目路由前缀')
     has_text = fields.BooleanField(default=False,description='是否有内容')
     custom_template = fields.IntEnumField(CustomTemplate,default=1,description='模板定制类型')
     creator: fields.ForeignKeyRelation['User']  = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='topics',description='创建者')
