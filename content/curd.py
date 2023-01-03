@@ -67,18 +67,21 @@ async def create_content(creator:User,content_create_data:ContentCreate):
     if topic is None:
         raise topic_curd.TopicNotFindException('该子站栏目不存在')
     ## 初始化content
+    attachment_images = list(content_create_data.attachment_images) if isinstance(content_create_data.attachment_images,set) else None
+    attachment_files = list(content_create_data.attachment_files) if isinstance(content_create_data.attachment_files,set) else None
     content = Content(creator=creator,title=content_create_data.title,
                     status=content_create_data.status,is_top=content_create_data.is_top,
                     is_top_datetime=content_create_data.is_top_datetime,sort_datetime=content_create_data.sort_datetime,
                     custom_template=content_create_data.custom_template,authors=list(content_create_data.authors),
-                    attachment_images=list(content_create_data.attachment_images),attachment_files=list(content_create_data.attachment_files),
+                    attachment_images=attachment_images,attachment_files=attachment_files,
                     topic=topic)
     ## 检查content_type是否已存在
     content_type_id_list = [f"Q(id={content_type_id})" for content_type_id in content_create_data.content_types]
     if content_type_id_list:
         content_type_id_list_str = ' | '.join(content_type_id_list)
         content_types = await ContentType.filter(eval(content_type_id_list_str)).all()
-        content.content_types = content_types
+        for content_type in content_types:
+            content.content_types.add(content_type)
     await content.save()
     content_text = await ContentText.create(text=content_create_data.content_text,content=content)
     return {

@@ -50,7 +50,7 @@ class ContentBase(BaseModel):
     @validator('is_top_datetime')
     def check_logic(cls,v,values):
         """is_top参数与is_top_datetime参数逻辑错误检查"""
-        if values['is_top'] and v is not None:
+        if (values['is_top'] and v is not None) or (not values['is_top'] and v is None):
             return v
         else:
             raise ValueError('is_top参数与is_top_datetime参数逻辑错误')
