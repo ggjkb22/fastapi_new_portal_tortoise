@@ -91,4 +91,11 @@ async def create_group(group_create_data: GroupCreate) -> Group:
     return group
 
 
-## 权限(暂无需要)
+## 权限
+## 异常类
+class PermissionDeficiencies(Exception):
+    """权限不足异常类"""
+    pass
+
+## CURD
+
