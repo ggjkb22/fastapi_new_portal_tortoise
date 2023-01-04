@@ -1,5 +1,6 @@
 ## app的启动与停止事件
 
+import aioredis
 from tortoise.transactions import atomic
 from auth.models import Permission,User,Group,GroupPermissionRel,UserGroupRel
 from auth import curd as auth_curd
@@ -34,3 +35,12 @@ async def detection_admin_inited():
     else:
         print("检测到非首次开启服务,无需初始化管理员及相关权限")
         
+
+async def connect_redis_pool():
+    """创建redis异步连接池"""
+    redis = await aioredis.from_url(
+        url=settings.REDIS_HOST,port=settings.REDIS_PORT ,password=settings.REDIS_PASSWORD,db=settings.REDIS_DB,encoding='utf-8',decode_responses=True
+    )
+    return redis
+    
+    

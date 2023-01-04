@@ -24,9 +24,7 @@ class UserGroupRel(AbstractPKModel):
         table_description = '权限系统中的用户与用户组的多对多中间表'
         ordering = ('id',)
         unique_together = (('user', 'group'),)      ## 联合唯一(用户ID与组ID)
-        
-    def __str__(self) -> str:
-        return f"{self.user}&&{self.group}"
+
 
 
 class UserPermissionRel(AbstractPKModel):
@@ -42,8 +40,6 @@ class UserPermissionRel(AbstractPKModel):
         ordering = ('id',)
         unique_together = (('user', 'permission'),)      ## 联合唯一(用户ID与权限ID)
     
-    def __str__(self) -> str:
-        return f"{self.user}&&{self.permission}"
 
 
 class GroupPermissionRel(AbstractPKModel):
@@ -58,9 +54,6 @@ class GroupPermissionRel(AbstractPKModel):
         table_description = '权限系统中的用户组与权限的多对多中间表'
         ordering = ('id',)
         unique_together = (('group', 'permission'),)      ## 联合唯一(用户组ID与权限ID)
-
-    def __str__(self) -> str:
-        return f"{self.group}&&{self.permission}"
 
 
 
@@ -90,9 +83,6 @@ class User(AbstractPKModel,MixinTimeFiled):
         table_description = '权限系统中的用户数据模型'
         ordering = ('id',)
         indexs = ('username',)
-        
-    def __str__(self) -> str:
-        return self.username[:15]
     
 
     def check_password(self,password):
@@ -127,8 +117,6 @@ class Group(AbstractPKModel,MixinTimeFiled):
         ordering = ('id',)
         indexs = ('name',)
     
-    def __str__(self) -> str:
-        return self.name[:15]
     
 
 class Permission(AbstractPKModel,MixinTimeFiled):
@@ -153,8 +141,6 @@ class Permission(AbstractPKModel,MixinTimeFiled):
         ordering = ('id',)
         indexs = ('code_name','name',)
 
-    def __str__(self) -> str:
-        return self.name[:15]
     
 
 

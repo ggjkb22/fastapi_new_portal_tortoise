@@ -1,7 +1,7 @@
 ## 数据验证模型
 
 from datetime import datetime,timedelta
-from typing import Optional,List,Set,Tuple
+from typing import Optional,List,Set,Tuple,Dict
 from pydantic import BaseModel,Field,validator,constr,conint
 from .models import PermissionLevel
 
@@ -39,7 +39,18 @@ class PermissionResponse(PermissionBase):
 
     class Config:
         orm_mode = True
-    
+
+class GroupPermissionResponse(BaseModel):
+    """用户组权限响应数据模型"""
+    group_name: str
+    group_permissions: Dict
+
+
+class UserPermissionResponse(BaseModel):
+    """用户组权限响应数据模型"""
+    username: str
+    user_permissions: Dict
+
 
 ## 用户组数据模型
 class GroupBase(BaseModel):
@@ -80,7 +91,15 @@ class GroupResponse(GroupBase):
 class GroupToDB(GroupBase):
     """与数据库对应的用户组数据模型"""
     id: int
+    
 
+class GroupSelect(BaseModel):
+    """用于用户组查询的数据模型"""
+    id: Optional[conint(ge=1)] = None
+    name: str = Field(default=None,max_length=50,min_length=1)
+        
+
+        
 
 ## 用户数据模型
 class UserBase(BaseModel):
@@ -118,10 +137,7 @@ class UserResponse(UserBase):
     class Config:
         orm_mode = True
         
-    # @validator('create_datetime','modify_datetime')
-    # def return_china_datetime(cls,value):
-    #     """
-    #     将UTC时间转化为北京时间
-    #     """
-    #     value = value + timedelta(hours=8)
-    #     return value
+class UserSelect(BaseModel):
+    """用于用户查询的数据模型"""
+    id: Optional[conint(ge=1)] = None
+    username: constr(max_length=50,min_length=2)

@@ -2,14 +2,14 @@ from fastapi import FastAPI,Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from tortoise.contrib.fastapi import register_tortoise
-from .settings import Settings,get_settings,TORTOISE_ORM_CONFIG
 from auth.router import auth_router
 from subsite.router import subsite_router
 from topic.router import topic_router
 from content.router import content_router
 from attachment.router import attachment_router
-from .utils.start_end_event import detection_admin_inited
 from attachment.utils import init_media_folder
+from .utils.start_end_event import detection_admin_inited,connect_redis_pool
+from .settings import get_settings,TORTOISE_ORM_CONFIG
 
 
 settings = get_settings()
@@ -42,8 +42,21 @@ def get_app() -> FastAPI:
     app.mount('/media',StaticFiles(directory="media"),name='media')
     
     ## 注册静态资源文件
+    
+    ## 服务开启函数
     @app.on_event("startup")
     async def startup_event():
+        ## 检测管理员数据是否已初始化
         await detection_admin_inited()
-            
+        ## 创建redis连接池
+        app.state.redis = await connect_redis_pool()
+        print('redis连接池创建成功')
+        
+    ## 服务关闭函数
+    @app.on_event("shutdown")
+    async def shutdown_event():
+        ## 关闭redis连接池
+        await app.state.redis.close()
+        print('redis连接池关闭成功')
+        
     return app

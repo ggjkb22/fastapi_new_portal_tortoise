@@ -1,5 +1,4 @@
 ## 数据库curd逻辑
-from jose import jwt,JWTError
 from typing import Optional,Union
 from tortoise.expressions import Q,F
 from tortoise.transactions import atomic
@@ -92,9 +91,78 @@ async def create_group(group_create_data: GroupCreate) -> Group:
 
 
 ## 权限
+## 自定义数据类型
+class PermissionDict(dict):
+    """
+    权限数据类型
+        1.重写了dict的元素设置方法,是较大的权限可以直接覆盖较小的权限
+        2.这个对象用于放置权限等级,然后一次性写入redis
+    """
+    def __missing__(self,key):
+        return None    
+
+    def __setitem__(self,key,value):
+        if self[key] is None:
+            super().__setitem__(key,value)
+        else:
+            if self[key] < value:
+                super().__setitem__(key,value)
+
+
+def permission_dict_mix(*permission_dict_list) -> PermissionDict:
+    """
+    混合各个字典
+        1.输出一个PermissionDict,表示最高权限字典对象
+    """
+    tem_permission_dict = PermissionDict()
+    for permission_dict in permission_dict_list:
+        for k,v in permission_dict.items():
+            tem_permission_dict[k] = v
+    return tem_permission_dict
+
+
 ## 异常类
 class PermissionDeficiencies(Exception):
     """权限不足异常类"""
     pass
 
+
 ## CURD
+async def get_group_permissions(group:Group):
+    """获取用户组的权限"""
+    tem_group_permissions_dict = PermissionDict()
+    group_permissions = await GroupPermissionRel.filter(group=group).all()
+    for group_permission in group_permissions:
+        group_permission_obj = await group_permission.permission.first()
+        group_permission_codename = group_permission_obj.code_name
+        tem_group_permissions_dict[group_permission_codename] = group_permission.permission_level.value
+    return tem_group_permissions_dict
+
+
+async def get_user_permissions(user:User):
+    """
+    获取用户权限
+        1.用户的权限包括其所属用户组权限
+        2.权限都按最大权限来算
+    """
+    ## 用户自身的权限
+    tem_single_user_permissions_dict = PermissionDict()
+    single_user_permissions = await UserPermissionRel.filter(user=user).all()
+    for single_user_permission in single_user_permissions:
+        single_user_permission_obj = await single_user_permission.permission.first()
+        single_user_permission_codename = single_user_permission_obj.code_name
+        tem_single_user_permissions_dict[single_user_permission_codename] = single_user_permission.permission_level.value
+    
+    ## 找出用户的所有用户组,并得到其所拥有的权限
+    tem_user_groups_permissions_list = []
+    user_groups = await UserGroupRel.filter(user=user).all()
+    for user_group in user_groups:
+        user_group_obj = await user_group.group.first()
+        user_group_permissions = await get_group_permissions(user_group_obj)
+        tem_user_groups_permissions_list.append(user_group_permissions)
+    
+    ## 将所有权限融合,取最高权限返回
+    user_permissions = permission_dict_mix(tem_single_user_permissions_dict,*tem_user_groups_permissions_list)
+    return user_permissions
+        
+    

@@ -12,11 +12,20 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 24 * 3600    ## Token过期时间,单位:秒
     JWT_AUTH_SCHEMA = OAuth2PasswordBearer('auth/login')
+    
     ## 初始管理员账号密码
     AUTH_INIT_ADMIN_USERNAME: str
     AUTH_INIT_ADMIN_PASSWORD: str
+    
     ## 数据库配置
+    ### MYSQL
     MYSQL_URL: str
+    ### REDIS
+    REDIS_HOST: str
+    REDIS_PORT: int
+    REDIS_PASSWORD: str
+    REDIS_DB: int
+        
     ## CORS 配置
     CORS_ORIGINS: List[str] = [
         'http://127.0.0.1:59999','http://127.0.0.1:59998',
@@ -24,7 +33,6 @@ class Settings(BaseSettings):
     CORS_ALLOW_METHODS: List[str] = ["*"]
     CORS_ALLOW_HEADERS: List[str] = ["*"]
     
-    ## 自定义配置
     ### 文件上传配置
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     ## 项目根目录
     MEDIA_BASE_FOLDER_NAME = 'media'                                           ## 文件上传文件夹名称
@@ -45,8 +53,6 @@ class Settings(BaseSettings):
     #     'creator',
     #     'topic',
     # }    
-
-    
     class Config:
         env_file = ".env"
 

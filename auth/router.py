@@ -1,9 +1,9 @@
 ## 路由与视图
 
 from fastapi import APIRouter,Depends
-from .dependencies import create_group_depends,create_user_depends
+from .dependencies import create_group_depends,create_user_depends,get_group_permission_depends,get_user_permission_depends
 from .models import User,Group,UserGroupRel
-from .schemas import UserResponse,GroupResponse,TokenResponse
+from .schemas import UserResponse,GroupResponse,TokenResponse,GroupPermissionResponse,UserPermissionResponse
 from .login.dependencies import user_login,get_current_user
 
 
@@ -37,9 +37,23 @@ async def create_group_route(group: Group=Depends(create_group_depends)):
     return group
 
 
+## 权限
+@auth_router.post('/select-group-permissions/',summary='查看用户组权限',response_model=GroupPermissionResponse)
+async def select_group_permission_route(group_permissions: GroupPermissionResponse=Depends(get_group_permission_depends)):
+    """查看用户组权限"""
+    return group_permissions
+
+
+@auth_router.post('/select-user-permissions/',summary='查看用户权限',response_model=UserPermissionResponse)
+async def select_user_permission_route(user_permissions: UserPermissionResponse=Depends(get_user_permission_depends)):
+    """查看用户组权限"""
+    return user_permissions
+
+
 ## 用户登录
 @auth_router.post('/login/',summary='用户登录',response_model=TokenResponse)
 async def auth_login_route(token: str=Depends(user_login)):
     """用户登录"""
     return token
+
 
