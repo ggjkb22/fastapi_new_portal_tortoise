@@ -140,4 +140,4 @@ class UserResponse(UserBase):
 class UserSelect(BaseModel):
     """用于用户查询的数据模型"""
     id: Optional[conint(ge=1)] = None
-    username: constr(max_length=50,min_length=2)
+    username: Optional[constr(max_length=50,min_length=2)] = None
