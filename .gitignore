@@ -3,6 +3,7 @@ migrations/
 media/
 *.sqlite3
 .git/
+.vscode/
 *.pyc
 *~
 __pycache__
