@@ -1,5 +1,5 @@
 ## 依赖项
-from fastapi import Depends,HTTPException,status
+from fastapi import Depends,HTTPException,status,Request
 from .schemas import UserCreate,PermissionCreate,GroupCreate,GroupSelect,GroupPermissionResponse,UserSelect,UserPermissionResponse
 from . import curd
 from .login.dependencies import get_current_user
@@ -38,7 +38,7 @@ async def create_group_depends(*,current_user: User=Depends(get_current_user),gr
 
 
 ## 权限
-async def get_group_permission_depends(*,current_user: User=Depends(get_current_user),group_select_data:GroupSelect):
+async def get_group_permission_depends(*,request:Request,current_user: User=Depends(get_current_user),group_select_data:GroupSelect):
     """获取单个用户组的权限的依赖项"""
     try:
         group = await curd.get_group(group_id=group_select_data.id,group_name=group_select_data.name)
@@ -47,11 +47,11 @@ async def get_group_permission_depends(*,current_user: User=Depends(get_current_
     except curd.GroupNotFindException as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=e.args[0])
     else:
-        group_permissions = await curd.get_group_permissions(group)
+        group_permissions = await curd.get_group_permissions(group,request.app)
         return GroupPermissionResponse(group_name=group.name,group_permissions=group_permissions)
 
 
-async def get_user_permission_depends(*,current_user: User=Depends(get_current_user),user_select_data:UserSelect):
+async def get_user_permission_depends(*,request:Request,current_user: User=Depends(get_current_user),user_select_data:UserSelect):
     """获取单个用户的权限的依赖项"""
     try:
         user = await curd.get_user(user_id=user_select_data.id,username=user_select_data.username)
@@ -60,5 +60,5 @@ async def get_user_permission_depends(*,current_user: User=Depends(get_current_u
     except curd.UserNotFindException as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=e.args[0])
     else:
-        user_permissions = await curd.get_user_permissions(user)
+        user_permissions = await curd.get_user_permissions(user,request.app)
         return UserPermissionResponse(username=user.username,user_permissions=user_permissions)
