@@ -37,9 +37,9 @@ class Settings(BaseSettings):
     BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))     ## 项目根目录
     MEDIA_BASE_FOLDER_NAME = 'media'                                           ## 文件上传文件夹名称
     MEDIA_BASE_PATH:str = os.path.join(BASE_DIR,MEDIA_BASE_FOLDER_NAME)        ## 文件上传位置
-    IMAGE_UPLOAD_MAXSIZE = 20971520         ## 图片上传最大大小20MB(单位:字节)
+    IMAGE_UPLOAD_MAXSIZE = 20 * 1024 * 1024         ## 图片上传最大大小20MB(单位:字节)
     IMAGE_UPLOAD_ALLOW_FORMAT = [".gif",".png", ".jpg", ".jpeg",".bmp",".webp"]          ## 图片上传允许格式
-    FILE_UPLOAD_MAXSIZE = 157286400           ## 文件上传最大大小150MB(单位:字节)
+    FILE_UPLOAD_MAXSIZE = 150 * 1024 * 1024            ## 文件上传最大大小150MB(单位:字节)
     FILE_UPLOAD_ALLOW_FORMAT = [".rar", ".doc", ".docx", ".zip", ".7z" , ".pdf", ".txt", ".swf", ".xlsx",".xls",".ppt",".gif",".png", ".jpg", ".jpeg",".bmp",".mp4", ".flv",".avi",".mpg",".wmv",".3gp", ".mov", ".asf", ".asx", ".vob",".wmv9", ".rm", ".rmvb",".mp3",".wma",".flac",".aac,",".mmf",".amr,",".m4a",".m4r",".ogg",".eav",".wv",".ofd"]
 
     # EXCLUDE_CONTENT_FIELD: Set[str] = {

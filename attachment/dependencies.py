@@ -28,7 +28,7 @@ async def upload_image_depends(*,current_user: User=Depends(get_current_user),se
     try:
         attachment_image_create = AttachmentImageCreate(name=image_name,file_format=save_image_name_format,filesize=filesize,path=rel_save_path)
     except UploadError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=e.message_)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=str(e))
     ## 将文件信息写入数据库
     attachment_image = await curd.create_attachment_image(uploader=current_user,attachment_image_create=attachment_image_create)
     async with aiofiles.open(save_image_path,'wb') as f:
@@ -53,7 +53,7 @@ async def upload_file_depends(*,current_user: User=Depends(get_current_user),set
     try:
         attachment_file_create = AttachmentFileCreate(name=file_name,file_format=save_file_name_format,filesize=filesize,path=rel_save_path)
     except UploadError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=e.message_)
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=str(e))
     ## 将文件信息写入数据库
     attachment_file = await curd.create_attachment_file(uploader=current_user,attachment_file_create=attachment_file_create)
     async with aiofiles.open(save_file_path,'wb') as f:

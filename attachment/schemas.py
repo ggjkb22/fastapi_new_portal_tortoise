@@ -9,8 +9,7 @@ from app.settings import get_settings
 
 class UploadError(Exception):
     """自定义上传文件错误"""
-    def __init__(self,message):
-        self.message_ = message
+    pass
         
 
 settings = get_settings()
@@ -33,7 +32,7 @@ class AttachmentImageBase(BaseModel):
         else:
             name_len = len(value)
             if not name_len > 1 or not name_len < 100:
-                raise UploadError(message='名称长度应在1到100之间')
+                raise UploadError('名称长度应在1到100之间')
             return value
     
     @validator('file_format')
@@ -41,7 +40,7 @@ class AttachmentImageBase(BaseModel):
         """验证文件格式是否符合要求"""
         if value not in settings.IMAGE_UPLOAD_ALLOW_FORMAT:
             formats = ','.join(settings.IMAGE_UPLOAD_ALLOW_FORMAT)
-            raise UploadError(message=f'图片格式错误,需为以下格式中的一种{formats}')
+            raise UploadError(f'图片格式错误,需为以下格式中的一种{formats}')
         return value
     
     @validator('filesize')
@@ -49,17 +48,17 @@ class AttachmentImageBase(BaseModel):
         """验证文件大小是否符合要求"""
         if value > settings.IMAGE_UPLOAD_MAXSIZE:
             file_maxsize_mb = settings.IMAGE_UPLOAD_MAXSIZE/1024/1024
-            raise UploadError(message=f'图片过大,应小于{file_maxsize_mb}MB')
+            raise UploadError(f'图片过大,应小于{file_maxsize_mb}MB')
         return value
         
     @validator('path')
     def check_path(cls,value:str):
         """验证文件路径是否符合要求"""
         if not value.startswith('/'):
-            raise UploadError(message='路径格式错误')
+            raise UploadError('路径格式错误')
         path_len = len(value)
         if not path_len > 1 or not path_len < 300:
-            raise UploadError(message='路径长度应在1到300之间')
+            raise UploadError('路径长度应在1到300之间')
         return value
     
     
@@ -93,7 +92,7 @@ class AttachmentFileBase(BaseModel):
         else:
             name_len = len(value)
             if not name_len > 1 or not name_len < 100:
-                raise UploadError(message='名称长度应在1到100之间')
+                raise UploadError('名称长度应在1到100之间')
             return value
 
 
@@ -102,7 +101,7 @@ class AttachmentFileBase(BaseModel):
         """验证文件格式是否符合要求"""
         if value not in settings.FILE_UPLOAD_ALLOW_FORMAT:
             formats = ','.join(settings.FILE_UPLOAD_ALLOW_FORMAT)
-            raise UploadError(message=f'文件格式错误,需为以下格式中的一种{formats}')
+            raise UploadError(f'文件格式错误,需为以下格式中的一种{formats}')
         return value
     
     @validator('filesize')
@@ -110,17 +109,17 @@ class AttachmentFileBase(BaseModel):
         """验证文件大小是否符合要求"""
         if value > settings.FILE_UPLOAD_MAXSIZE:
             file_maxsize_mb = settings.FILE_UPLOAD_MAXSIZE/1024/1024
-            raise UploadError(message=f'文件过大,应小于{file_maxsize_mb}MB')
+            raise UploadError(f'文件过大,应小于{file_maxsize_mb}MB')
         return value
         
     @validator('path')
     def check_path(cls,value:str):
         """验证文件路径是否符合要求"""
         if not value.startswith('/'):
-            raise UploadError(message='路径格式错误')
+            raise UploadError('路径格式错误')
         path_len = len(value)
         if not path_len > 1 or not path_len < 300:
-            raise UploadError(message='路径长度应在1到300之间')
+            raise UploadError('路径长度应在1到300之间')
         return value
 
 

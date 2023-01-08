@@ -8,14 +8,18 @@ from .utils.verify_user_permissions import VerifyUserPermissions
 
 
 ## 依赖项
-## 用户
-@VerifyUserPermissions({''})
-async def create_user_depends(*,current_user: User=Depends(get_current_user),user_create_data: UserCreate):
+### 通用
+async def general_permission_verify_depends(*,request:Request,current_user: User=Depends(get_current_user)):
+    return request,current_user
+
+### 用户
+@VerifyUserPermissions({'all_site_permission':8})
+async def create_user_depends(*,general_permission_verify=Depends(general_permission_verify_depends),user_create_data: UserCreate):
     """
     创建用户依赖项
         1.必须拥有"所有子站的权限"才能对用户进行操作(增删改查)
     """
-    
+    request,current_user = general_permission_verify
     try:
         user = await curd.create_user(user_create_data=user_create_data)
     except (curd.UserExistException,curd.UserNotFindException) as e:
@@ -23,14 +27,18 @@ async def create_user_depends(*,current_user: User=Depends(get_current_user),use
     return user
 
 
-async def delete_user_depends(*,current_user: User=Depends(get_current_user)):
+@VerifyUserPermissions({'all_site_permission':8})
+async def delete_user_depends(*,general_permission_verify=Depends(general_permission_verify_depends),):
     """删除用户依赖项"""
+    request,current_user = general_permission_verify
     pass
 
 
-## 用户组
-async def create_group_depends(*,current_user: User=Depends(get_current_user),group_create_data: GroupCreate):
+### 用户组
+@VerifyUserPermissions({'all_site_permission':8})
+async def create_group_depends(*,general_permission_verify=Depends(general_permission_verify_depends),group_create_data: GroupCreate):
     """创建用户组依赖项"""
+    request,current_user = general_permission_verify
     try:
         group = await curd.create_group(group_create_data=group_create_data)
     except (curd.GroupExistException,curd.GroupNotFindException) as e:
@@ -38,9 +46,11 @@ async def create_group_depends(*,current_user: User=Depends(get_current_user),gr
     return group
 
 
-## 权限
-async def get_group_permission_depends(*,request:Request,current_user: User=Depends(get_current_user),group_select_data:GroupSelect):
+### 权限
+@VerifyUserPermissions({'all_site_permission':8})
+async def get_group_permission_depends(*,general_permission_verify=Depends(general_permission_verify_depends),group_select_data:GroupSelect):
     """获取单个用户组的权限的依赖项"""
+    request,current_user = general_permission_verify
     try:
         group = await curd.get_group(group_id=group_select_data.id,group_name=group_select_data.name)
         if group is None:
@@ -52,8 +62,10 @@ async def get_group_permission_depends(*,request:Request,current_user: User=Depe
         return GroupPermissionResponse(group_name=group.name,group_permissions=group_permissions)
 
 
-async def get_user_permission_depends(*,request:Request,current_user: User=Depends(get_current_user),user_select_data:UserSelect):
+@VerifyUserPermissions({'all_site_permission':8})
+async def get_user_permission_depends(*,general_permission_verify=Depends(general_permission_verify_depends),user_select_data:UserSelect):
     """获取单个用户的权限的依赖项"""
+    request,current_user = general_permission_verify
     try:
         user = await curd.get_user(user_id=user_select_data.id,username=user_select_data.username)
         if user is None:
