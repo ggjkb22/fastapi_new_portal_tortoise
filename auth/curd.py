@@ -1,5 +1,5 @@
 ## 数据库curd逻辑
-from typing import Optional,Set,Tuple
+from typing import Optional
 from tortoise.expressions import Q,F
 from tortoise.transactions import atomic
 from .models import User,Permission,Group,UserGroupRel,UserPermissionRel,GroupPermissionRel
@@ -137,20 +137,6 @@ async def get_user_permissions(user:User,app):
     ## 在读取之后将权限数据写入redis
     await user_redis_data.save(user_permissions)
     return user_permissions
-
-
-class VerifyUserPermissions:
-    """
-    验证用户的权限
-        1.初始化时,将所需的权限及其等级以Set的形式传入
-    """
-    def __init__(self,current_user:User,need_permissions:Set[Tuple[str,int]]):
-        self.current_user = current_user
-        self.need_permissions = need_permissions
-    
-    def __call__(self):
-        """验证当前登录用户权限是否满足条件"""
-        pass
 
 
 ### 增

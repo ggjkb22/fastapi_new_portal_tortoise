@@ -10,7 +10,6 @@ from auth.models import User
 from . import curd
 from .schemas import AttachmentImageCreate,AttachmentFileCreate,UploadError
 from .utils import GenerateAttachmentDatePath
-from .models import AttachmentFile,AttachmentImage
 
 
 

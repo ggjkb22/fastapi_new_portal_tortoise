@@ -1,13 +1,15 @@
 ## 依赖项
 from fastapi import Depends,HTTPException,status,Request
-from .schemas import UserCreate,PermissionCreate,GroupCreate,GroupSelect,GroupPermissionResponse,UserSelect,UserPermissionResponse
+from .schemas import UserCreate,GroupCreate,GroupSelect,GroupPermissionResponse,UserSelect,UserPermissionResponse
 from . import curd
 from .login.dependencies import get_current_user
 from .models import User
+from .utils.verify_user_permissions import VerifyUserPermissions
 
 
-
+## 依赖项
 ## 用户
+@VerifyUserPermissions({''})
 async def create_user_depends(*,current_user: User=Depends(get_current_user),user_create_data: UserCreate):
     """
     创建用户依赖项
