@@ -1,5 +1,5 @@
 ## 数据库curd逻辑
-from typing import Optional,Union
+from typing import Optional,Set,Tuple
 from tortoise.expressions import Q,F
 from tortoise.transactions import atomic
 from .models import User,Permission,Group,UserGroupRel,UserPermissionRel,GroupPermissionRel
@@ -50,9 +50,7 @@ class PermissionDeficiencies(Exception):
 
 
 ## CURD
-
 ### 查
-
 #### 将获取到的权限放进 redis 以加快读取速度
 class PermissionsRedis:
     """将获取到的权限放进 redis 以加快读取速度"""
@@ -82,7 +80,7 @@ async def get_group_permissions(group:Group,app):
     """获取用户组的权限"""
     ## 先检查redis中有没有权限数据,如果有则直接读取,没有则对sql进行操作来读取
     ## 生成用户组在redis中的 hash key,最后加上group(用于区分group权限)
-    group_redis_name = group.name + 'group'
+    group_redis_name = group.name + '_group'
     group_redis_data = PermissionsRedis(app=app,permission_source_name=group_redis_name)
     group_redis_permissions = await group_redis_data.load()
     if not group_redis_permissions is None:
@@ -110,7 +108,7 @@ async def get_user_permissions(user:User,app):
     """
     ## 先检查redis中有没有权限数据,如果有则直接读取,没有则对sql进行操作来读取
     ## 生成用户组在redis中的 hash key,最后加上user(用于区分user权限)
-    user_redis_name = user.username + 'user'
+    user_redis_name = user.username + '_user'
     user_redis_data = PermissionsRedis(app=app,permission_source_name=user_redis_name)
     user_redis_permissions = await user_redis_data.load()
     if not user_redis_permissions is None:
@@ -139,7 +137,22 @@ async def get_user_permissions(user:User,app):
     ## 在读取之后将权限数据写入redis
     await user_redis_data.save(user_permissions)
     return user_permissions
-        
+
+
+class VerifyUserPermissions:
+    """
+    验证用户的权限
+        1.初始化时,将所需的权限及其等级以Set的形式传入
+    """
+    def __init__(self,current_user:User,need_permissions:Set[Tuple[str,int]]):
+        self.current_user = current_user
+        self.need_permissions = need_permissions
+    
+    def __call__(self):
+        """验证当前登录用户权限是否满足条件"""
+        pass
+
+
 ### 增
 @atomic()
 async def add_group_permissions(group_create_data:GroupCreate,group:Group):

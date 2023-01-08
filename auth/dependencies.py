@@ -7,7 +7,6 @@ from .models import User
 
 
 
-
 ## 用户
 async def create_user_depends(*,current_user: User=Depends(get_current_user),user_create_data: UserCreate):
     """
