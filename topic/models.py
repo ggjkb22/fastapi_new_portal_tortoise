@@ -53,7 +53,7 @@ class TopicText(AbstractPKModel):
         2.因为该数据可能很长很大,因此我们为了Topic模型的加载速度,将其单独分出来
     """
     text = fields.TextField(default='',description='内容文本')
-    topic: fields.OneToOneRelation['Topic'] = fields.OneToOneField('models.Topic',null=False,related_name='topic_text')
+    topic: fields.OneToOneRelation['Topic'] = fields.OneToOneField('models.Topic',null=False,on_delete=fields.CASCADE,related_name='topic_text')
 
     class Meta:
         table = 'topic_topic_text'

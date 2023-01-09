@@ -1,8 +1,8 @@
 ## 路由与视图
 
 from fastapi import APIRouter,Depends
-from .dependencies import create_group_depends,create_user_depends,get_group_permission_depends,get_user_permission_depends
-from .models import User,Group,UserGroupRel
+from .dependencies import create_group_depends,create_user_depends,get_group_permission_depends,get_user_permission_depends,delete_group_depends
+from .models import User,Group
 from .schemas import UserResponse,GroupResponse,TokenResponse,GroupPermissionResponse,UserPermissionResponse
 from .login.dependencies import user_login,get_current_user
 
@@ -23,7 +23,7 @@ async def get_myself_info(current_user: User=Depends(get_current_user)):
     return current_user
 
 
-@auth_router.delete('/delete-user/',summary='删除用户',response_model=UserResponse)
+@auth_router.delete('/delete-user/',summary='删除用户')
 async def delete_user_route():
     """删除用户"""
     pass
@@ -35,6 +35,12 @@ async def delete_user_route():
 async def create_group_route(group: Group=Depends(create_group_depends)):
     """创建用户组"""
     return group
+
+
+@auth_router.delete('/delete-group/',summary='删除用户组')
+async def delete_user_route(delete_group_res:bool=Depends(delete_group_depends)):
+    """删除用户组"""
+    return delete_group_res
 
 
 ## 权限

@@ -23,7 +23,7 @@ class TopicBase(BaseModel):
     @validator('topic_text')
     def check_logic(cls,v:str,values):
         """has_text参数与topic_text参数逻辑错误检查"""
-        if values['has_text'] and v:
+        if (values['has_text'] and v is not None) or (not values['has_text'] and v is None):
             return v
         else:
             raise ValueError('has_text参数与topic_text参数逻辑错误')

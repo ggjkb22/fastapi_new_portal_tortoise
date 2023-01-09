@@ -19,6 +19,8 @@ class SiteBase(BaseModel):
     ## 路径验证器
     @validator('reception_logo','backstage_logo')
     def check_path(cls,value: str):
+        if value is None:
+            return value
         if not value.startswith('/'):
             raise ValueError('路径格式错误')
         return value

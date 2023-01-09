@@ -13,5 +13,5 @@ async def create_topic_depends(*,current_user: User=Depends(get_current_user),to
     try:
         topic = await curd.create_topic(creator=current_user,topic_create_data=topic_create_data)
     except (curd.TopicExistException,curd.TopicNotFindException,subsite_curd.SubSiteNotFindException) as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=e.args[0])
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=str(e))
     return topic

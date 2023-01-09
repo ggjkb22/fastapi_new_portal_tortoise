@@ -55,8 +55,12 @@ async def create_topic(creator:User,topic_create_data:TopicCreate):
                             custom_template=topic_create_data.custom_template,
                             parent_topic=parent_topic,
                             subsite=subsite,creator=creator)
+    ## 用于最后返回栏目内容
     if topic.has_text:
         topic_text = await TopicText.create(text=topic_create_data.topic_text,topic=topic)
+        topic_text = topic_text.text
+    else:
+        topic_text = None
     ## 创建子站栏目对应的权限
     await Permission.create(name=f'{subsite.name}_{topic.title}_子站栏目权限',code_name=f'{subsite.prefix_path}_{topic.prefix_path}_permission',site=subsite,topic=topic)
     return {
@@ -67,9 +71,7 @@ async def create_topic(creator:User,topic_create_data:TopicCreate):
         'custom_template': topic.custom_template,
         'parent_topic': parent_topic_id,
         'subsite': topic.subsite.id,
-        'topic_text': topic_text.text,
+        'topic_text': topic_text,
         'create_datetime': topic.create_datetime,
         'modify_datetime': topic.modify_datetime,
     }
-
-
