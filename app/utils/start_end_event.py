@@ -43,4 +43,3 @@ async def connect_redis_pool():
     )
     return redis
     
-    
