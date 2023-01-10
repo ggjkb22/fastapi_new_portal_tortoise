@@ -1,7 +1,7 @@
 # 数据验证模型
 
 from datetime import datetime, timedelta
-from typing import Optional, List, Set, Tuple, Dict
+from typing import Optional, List, Set, Tuple, Dict, Union
 from pydantic import BaseModel, Field, validator, constr, conint
 from .models import PermissionLevel
 
@@ -93,6 +93,8 @@ class GroupResponse(GroupBase):
         1. 响应模型中带上用户组id,前端就能够使用id的集合来指明用户所属的用户组
     """
     id: int
+    create_datetime: datetime
+    modify_datetime: datetime
 
 
 class GroupToDB(GroupBase):
@@ -104,6 +106,11 @@ class GroupSelect(BaseModel):
     """用于用户组查询的数据模型"""
     id: Optional[conint(ge=1)] = None
     name: str = Field(default=None, max_length=50, min_length=1)
+
+
+class GroupDelete(BaseModel):
+    """用于删除用户组的数据模型"""
+    groups_id: Set[conint(ge=2)]
 
 
 # 用户数据模型
@@ -136,6 +143,7 @@ class UserCreate(UserBase):
 
 class UserResponse(UserBase):
     """用户响应数据模型"""
+    id: int
     create_datetime: datetime
     modify_datetime: datetime
 
@@ -143,7 +151,19 @@ class UserResponse(UserBase):
         orm_mode = True
 
 
+class MyselfResponse(UserResponse):
+    """当前登录用户信息响应数据模型"""
+    groups: Union[Tuple[GroupResponse, datetime], Tuple] = tuple()
+    permissions: Dict
+
+
 class UserSelect(BaseModel):
     """用于用户查询的数据模型"""
     id: Optional[conint(ge=1)] = None
     username: Optional[constr(max_length=50, min_length=2)] = None
+
+
+class UserDelete(BaseModel):
+    """用于删除用户的数据模型"""
+    users_id: Set[conint(ge=2)]
+

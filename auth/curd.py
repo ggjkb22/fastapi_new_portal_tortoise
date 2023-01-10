@@ -1,9 +1,10 @@
 # 数据库curd逻辑
-from typing import Optional
+from datetime import datetime
+from typing import Optional, List, Tuple, Set
 from tortoise.expressions import Q, F
 from tortoise.transactions import atomic
 from .models import User, Permission, Group, UserGroupRel, UserPermissionRel, GroupPermissionRel
-from .schemas import UserCreate, GroupCreate, PermissionCreate
+from .schemas import UserCreate, GroupCreate, PermissionCreate, UserDelete
 
 
 # curd 逻辑功能封装
@@ -55,7 +56,6 @@ class PermissionDeficiencies(Exception):
 # 将获取到的权限放进 redis 以加快读取速度
 class PermissionsRedis:
     """将获取到的权限放进 redis 以加快读取速度"""
-
     def __init__(self, app, permission_source_name, ):
         """
         初始化一些数据
@@ -78,16 +78,24 @@ class PermissionsRedis:
         return tmp_permissions
 
 
-async def get_group_permissions(group: Group, app):
+async def get_all_permissions() -> List[Permission]:
+    """获取所有权限"""
+    all_permissions = await Permission.all()
+    return all_permissions
+
+
+async def get_group_permissions(group: Group, app, update_redis=False):
     """获取用户组的权限"""
     # 先检查redis中有没有权限数据,如果有则直接读取,没有则对sql进行操作来读取
     # 生成用户组在redis中的 hash key,最后加上group(用于区分group权限)
     group_redis_name = group.name + '_group'
     group_redis_data = PermissionsRedis(app=app, permission_source_name=group_redis_name)
-    group_redis_permissions = await group_redis_data.load()
-    if not group_redis_permissions is None:
-        # 如果redis有权限数据则直接返回结果
-        return group_redis_permissions
+    # update_redis 用于决定是否要更新redis中的相关权限数据
+    if not update_redis:
+        group_redis_permissions = await group_redis_data.load()
+        if not group_redis_permissions is None:
+            # 如果redis有权限数据则直接返回结果
+            return group_redis_permissions
 
     # 如果redis没有权限数据则去sql中读取,并在读取之后将权限数据写入redis
     tem_group_permissions_dict = PermissionDict()
@@ -102,20 +110,23 @@ async def get_group_permissions(group: Group, app):
     return group_permissions
 
 
-async def get_user_permissions(user: User, app):
+async def get_user_permissions(user: User, app, update_redis=False):
     """
     获取用户权限
         1.用户的权限包括其所属用户组权限
         2.权限都按最大权限来算
+        3.update_redis 参数用于决定是否要更新 redis 中的相关权限数据
     """
     # 先检查redis中有没有权限数据,如果有则直接读取,没有则对sql进行操作来读取
     # 生成用户组在redis中的 hash key,最后加上user(用于区分user权限)
     user_redis_name = user.username + '_user'
     user_redis_data = PermissionsRedis(app=app, permission_source_name=user_redis_name)
-    user_redis_permissions = await user_redis_data.load()
-    if not user_redis_permissions is None:
-        # 如果redis有权限数据则直接返回结果
-        return user_redis_permissions
+    # update_redis 用于决定是否要更新redis中的相关权限数据
+    if not update_redis:
+        user_redis_permissions = await user_redis_data.load()
+        if not user_redis_permissions is None:
+            # 如果redis有权限数据则直接返回结果
+            return user_redis_permissions
 
     # 如果redis没有权限数据则去sql中读取,并在读取之后将权限数据写入redis
     # 用户自身的权限
@@ -192,6 +203,27 @@ async def get_group(group_id: Optional[int] = None, group_name: Optional[str] = 
     return db_query
 
 
+async def get_group_range(page: int, limit: int):
+    """
+    获取用户组列表(分页)
+        1.offset 为 page - 1 * limit
+    """
+    offset_arg = (page - 1) * limit
+    group_range = await Group.all().offset(offset_arg).limit(limit)
+    return group_range
+
+
+async def get_user_groups(user: User):
+    """获取单个用户所属的所有用户组"""
+    user_groups_rels = await UserGroupRel.filter(user=user).all()
+    user_groups = []
+    for user_groups_rel in user_groups_rels:
+        group = await user_groups_rel.group.first()
+        user_groups.append((group, user_groups_rel.join_datetime))
+    user_groups = tuple(user_groups)
+    return user_groups
+
+
 # 增
 @atomic()
 async def create_group(group_create_data: GroupCreate) -> Group:
@@ -202,6 +234,20 @@ async def create_group(group_create_data: GroupCreate) -> Group:
     # 添加用户组的权限
     await add_group_permissions(group_create_data, group)
     return group
+
+
+# 删
+@atomic()
+async def delete_groups(groups_id=Set[int]):
+    """删除用户组(单个或多个)"""
+    groups_id_list = [f"Q(id={group_id})" for group_id in groups_id if group_id != 1]
+    if groups_id_list:
+        groups_id_list_str = ' | '.join(groups_id_list)
+        # 删除用户组
+        await Group.filter(eval(groups_id_list_str)).delete()
+        return True
+    else:
+        raise GroupNotFindException('用户组不存在')
 
 
 # 用户
@@ -224,6 +270,20 @@ async def get_user(user_id: Optional[int] = None, username: Optional[str] = None
         raise UserNotFindException('未提供查询参数')
     db_query = await User.get_or_none(Q(id=user_id) | Q(username=username))
     return db_query
+
+
+async def get_user_range(page: int, limit: int):
+    """获取用户列表(分页)"""
+    offset_arg = (page - 1) * limit
+    user_range = await User.all().offset(offset_arg).limit(limit)
+    return user_range
+
+
+async def get_group_users(group: Group) -> Tuple[User, datetime]:
+    """获取单个用户组下的所有用户"""
+    group_users_rels = await UserGroupRel.filter(group=group).all()
+    group_users = ((await group_users_rel.user.first(), group_users_rel.join_datetime) for group_users_rel in group_users_rels)
+    return group_users
 
 
 # 增
@@ -251,3 +311,17 @@ async def create_user(user_create_data: UserCreate) -> User:
     # 添加用户的权限
     await add_user_permissions(user_create_data, user)
     return user
+
+
+# 删
+@atomic()
+async def delete_users(users_id=Set[int]):
+    """删除用户(单个或批量)"""
+    users_id_list = [f"Q(id={user_id})" for user_id in users_id if user_id != 1]
+    if users_id_list:
+        users_id_list_str = ' | '.join(users_id_list)
+        # 删除用户组
+        await User.filter(eval(users_id_list_str)).delete()
+        return True
+    else:
+        raise UserNotFindException('用户不存在')

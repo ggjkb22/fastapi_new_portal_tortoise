@@ -1,21 +1,21 @@
-## 用于登录验证
+# 用于登录验证
 
 import time
-from typing import Dict,Optional
-from datetime import datetime,timedelta
-from jose import jwt,JWTError
-from fastapi import Depends,HTTPException,status
+from typing import Dict, Optional
+from jose import jwt, JWTError
+from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from ..curd import get_user
 from ..models import User
 from ..schemas import TokenResponse
 from app.settings import get_settings
 
-## 获取配置
+# 获取配置
 settings = get_settings()
 
-## 用户验证相关
-async def _authenticate_user(username:str,password:str):
+
+# 用户验证相关
+async def _authenticate_user(username: str, password: str):
     """验证用户密码的依赖"""
     user = await get_user(username=username)
     if (user is None) or user.check_password(password) is False:
@@ -25,33 +25,33 @@ async def _authenticate_user(username:str,password:str):
 
 def _create_access_token(data: Dict):
     """根据auth/login视图提供的payload,创建Token令牌"""
-    ## 浅拷贝payload
+    # 浅拷贝payload
     new_data = data.copy()
-    ## 给令牌的payload中加上过期时间的时间戳
+    # 给令牌的payload中加上过期时间的时间戳
     expires = int(time.time()) + settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES
-    new_data.update({"exp":expires})
-    ## 编码为jwt
-    encoded_jwt = jwt.encode(new_data,settings.JWT_SECRET_KEY,algorithm=settings.JWT_ALGORITHM)
+    new_data.update({"exp": expires})
+    # 编码为jwt
+    encoded_jwt = jwt.encode(new_data, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
     return encoded_jwt
 
 
-async def user_login(form_data: OAuth2PasswordRequestForm=Depends()):
+async def user_login(form_data: OAuth2PasswordRequestForm = Depends()):
     """用户登录并生成JWT的依赖"""
-    user = await _authenticate_user(username=form_data.username,password=form_data.password)
+    user = await _authenticate_user(username=form_data.username, password=form_data.password)
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="用户名或密码错误",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    ## 如果验证成功,则创建Token并返回(payload中有用户名和过期时间)
+    # 如果验证成功,则创建Token并返回(payload中有用户名和过期时间)
     data = {"sub": user.username}
     access_token = _create_access_token(data=data)
-    token = TokenResponse(access_token=access_token,token_type="bearer")
+    token = TokenResponse(access_token=access_token, token_type="bearer")
     return token
 
 
-async def get_current_user(token: str=Depends(settings.JWT_AUTH_SCHEMA)):
+async def get_current_user(token: str = Depends(settings.JWT_AUTH_SCHEMA)):
     """
     获取当前登录的用户的依赖
         1.通过OAuth2PasswordBearer获取
