@@ -4,7 +4,7 @@ from typing import List
 
 from fastapi import APIRouter, Depends
 
-from .dependencies import create_group_depends, create_user_depends, delete_group_depends, delete_user_depends, \
+from .dependencies import create_group_depends, create_user_depends, delete_groups_depends, delete_users_depends, \
     get_user_range_depends, get_group_range_depends, get_group_permission_depends, get_user_permission_depends, \
     get_myself_info_depends
 from .login.dependencies import user_login
@@ -24,10 +24,10 @@ async def register_user_route(created_user: User = Depends(create_user_depends))
 
 
 # 删
-@auth_router.delete('/delete-user/', summary='删除用户')
-async def delete_user_route(delete_user_res: bool = Depends(delete_user_depends)):
-    """删除用户"""
-    return delete_user_res
+@auth_router.delete('/delete-users/', summary='删除用户(单个或多个)')
+async def delete_users_route(delete_users_res: bool = Depends(delete_users_depends)):
+    """删除用户(单个或多个)"""
+    return delete_users_res
 
 
 # 查
@@ -52,10 +52,10 @@ async def create_group_route(group: Group = Depends(create_group_depends)):
 
 
 # 删
-@auth_router.delete('/delete-group/', summary='删除用户组')
-async def delete_user_route(delete_group_res: bool = Depends(delete_group_depends)):
-    """删除用户组"""
-    return delete_group_res
+@auth_router.delete('/delete-groups/', summary='删除用户组(单个或多个)')
+async def delete_groups_route(delete_groups_res: bool = Depends(delete_groups_depends)):
+    """删除用户组(单个或多个)"""
+    return delete_groups_res
 
 
 # 查

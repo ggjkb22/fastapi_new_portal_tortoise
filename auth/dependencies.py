@@ -2,6 +2,7 @@
 from typing import Optional, Dict
 
 from fastapi import Depends, HTTPException, status, Request, Query
+from tortoise.exceptions import IntegrityError
 
 from app.settings import get_settings
 from . import curd
@@ -64,8 +65,8 @@ async def delete_users_depends(*, general_permission_verify=Depends(general_perm
         users_delete_res = await curd.delete_users(users_id=user_delete_data.users_id)
     except curd.UserNotFindException as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except IntegrityError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="存在关联数据,无法删除!")
     else:
         return users_delete_res
 
@@ -76,12 +77,11 @@ async def get_myself_info_depends(*, general_permission_verify=Depends(general_p
     request, current_user = general_permission_verify
     # 获取当前用户所属的用户组
     user_groups = await curd.get_user_groups(user=current_user)
-    user_groups = user_groups if user_groups else tuple()
-
+    print("*"*20,user_groups)
     # 获取当前用户所拥有的权限
     user_permissions = await curd.get_user_permissions(user=current_user, app=request.app)
-
-    return MyselfResponse(username=current_user.username, description=current_user.description,
+    print("*"*20,user_permissions)
+    return MyselfResponse(id=current_user.id, username=current_user.username, description=current_user.description,
                           create_datetime=current_user.create_datetime, modify_datetime=current_user.modify_datetime,
                           groups=user_groups, permissions=user_permissions)
 
@@ -121,8 +121,8 @@ async def delete_groups_depends(*, general_permission_verify=Depends(general_per
         groups_delete_res = await curd.delete_groups(groups_id=group_delete_data.groups_id)
     except curd.GroupNotFindException as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except IntegrityError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="存在关联数据,无法删除!")
     else:
         return groups_delete_res
 
