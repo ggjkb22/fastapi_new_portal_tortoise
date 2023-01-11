@@ -1,10 +1,12 @@
 # 数据库curd逻辑
 from datetime import datetime
-from typing import Optional, List, Tuple, Set
+from typing import Optional, List, Tuple, Set, Dict
+from fastapi import BackgroundTasks
 from tortoise.expressions import Q, F
+from tortoise.functions import Count
 from tortoise.transactions import atomic
 from .models import User, Permission, Group, UserGroupRel, UserPermissionRel, GroupPermissionRel
-from .schemas import UserCreate, GroupCreate, PermissionCreate, UserDelete
+from .schemas import UserCreate, GroupCreate, MyselfGroupsResponse
 
 
 # curd 逻辑功能封装
@@ -56,6 +58,7 @@ class PermissionDeficiencies(Exception):
 # 将获取到的权限放进 redis 以加快读取速度
 class PermissionsRedis:
     """将获取到的权限放进 redis 以加快读取速度"""
+
     def __init__(self, app, permission_source_name, ):
         """
         初始化一些数据
@@ -64,18 +67,35 @@ class PermissionsRedis:
         self.permission_source_name = permission_source_name + '_permissions'
         self.redis = app.state.redis
 
-    async def save(self, permissions):
+    async def save(self, permissions) -> bool:
         """将权限数据存入redis"""
         await self.redis.hset(self.permission_source_name, mapping=permissions)
+        return True
 
-    async def load(self):
+    async def load(self) -> Dict:
         """从redis中读取权限数据"""
         tmp_permissions = await self.redis.hgetall(self.permission_source_name)
         # 如果取回的dict的__permissions_len的值为None,说明redis中没有这个权限数据
         if tmp_permissions.get('__permissions_len') is None:
             return None
         # 如果__permissions_len不为None,返回权限
+        # 因为存入redis中后再取出时,int类型会变为str类型,因此要先转化一下类型
+        for k, v in tmp_permissions.items():
+            tmp_permissions[k] = int(v)
         return tmp_permissions
+
+    async def clear(self) -> bool:
+        """从redis中删除权限数据"""
+        await self.redis.delete(self.permission_source_name)
+        return True
+
+
+# 批量删除redis中的权限
+async def batch_delete_redis_permissions(names, app) -> bool:
+    """批量删除redis中的权限"""
+    for name in names:
+        tmp_data_redis = PermissionsRedis(app=app, permission_source_name=name)
+        await tmp_data_redis.clear()
 
 
 async def get_all_permissions() -> List[Permission]:
@@ -197,9 +217,12 @@ class GroupExistException(Exception):
 # 查
 async def get_group(group_id: Optional[int] = None, group_name: Optional[str] = None) -> Group:
     """获取单个用户组"""
-    if group_id is None and group_name is None:
+    if group_id:
+        db_query = await Group.get_or_none(id=group_id)
+    elif group_name:
+        db_query = await Group.get_or_none(name=group_name)
+    else:
         raise GroupNotFindException('未提供查询参数')
-    db_query = await Group.get_or_none(Q(id=group_id) | Q(name=group_name))
     return db_query
 
 
@@ -219,7 +242,16 @@ async def get_user_groups(user: User):
     user_groups = []
     for user_groups_rel in user_groups_rels:
         group = await user_groups_rel.group.first()
-        user_groups.append((group, user_groups_rel.join_datetime))
+        user_group_obj = {
+            'id': group.id,
+            'name': group.name,
+            'description': group.description,
+            'create_datetime': group.create_datetime,
+            'modify_datetime': group.modify_datetime,
+            'join_group_datetime': user_groups_rel.join_datetime
+        }
+        user_group = MyselfGroupsResponse.parse_obj(user_group_obj)
+        user_groups.append(user_group)
     user_groups = tuple(user_groups)
     return user_groups
 
@@ -238,13 +270,18 @@ async def create_group(group_create_data: GroupCreate) -> Group:
 
 # 删
 @atomic()
-async def delete_groups(groups_id=Set[int]):
+async def delete_groups(*, groups_id=Set[int], app):
     """删除用户组(单个或多个)"""
     groups_id_list = [f"Q(id={group_id})" for group_id in groups_id if group_id != 1]
     if groups_id_list:
         groups_id_list_str = ' | '.join(groups_id_list)
+        # 需删除的用户组的 queryset
+        tmp_filter_queryset = Group.filter(eval(groups_id_list_str))
+        # 删除 redis 中的用户组权限(先取出所有name)
+        tmp_groups_name = await tmp_filter_queryset.all().values_list('name', flat=True)
         # 删除用户组
-        await Group.filter(eval(groups_id_list_str)).delete()
+        await tmp_filter_queryset.delete()
+        await batch_delete_redis_permissions([tmp_group_name + '_group' for tmp_group_name in tmp_groups_name], app)
         return True
     else:
         raise GroupNotFindException('用户组不存在')
@@ -266,9 +303,12 @@ class UserExistException(Exception):
 # 查
 async def get_user(user_id: Optional[int] = None, username: Optional[str] = None) -> User:
     """获取单个用户信息"""
-    if user_id is None and username is None:
+    if user_id:
+        db_query = await User.get_or_none(id=user_id)
+    elif username:
+        db_query = await User.get_or_none(username=username)
+    else:
         raise UserNotFindException('未提供查询参数')
-    db_query = await User.get_or_none(Q(id=user_id) | Q(username=username))
     return db_query
 
 
@@ -282,7 +322,8 @@ async def get_user_range(page: int, limit: int):
 async def get_group_users(group: Group) -> Tuple[User, datetime]:
     """获取单个用户组下的所有用户"""
     group_users_rels = await UserGroupRel.filter(group=group).all()
-    group_users = ((await group_users_rel.user.first(), group_users_rel.join_datetime) for group_users_rel in group_users_rels)
+    group_users = ((await group_users_rel.user.first(), group_users_rel.join_datetime) for group_users_rel in
+                   group_users_rels)
     return group_users
 
 
@@ -315,13 +356,20 @@ async def create_user(user_create_data: UserCreate) -> User:
 
 # 删
 @atomic()
-async def delete_users(users_id=Set[int]):
+async def delete_users(*, users_id=Set[int], app):
     """删除用户(单个或批量)"""
     users_id_list = [f"Q(id={user_id})" for user_id in users_id if user_id != 1]
     if users_id_list:
         users_id_list_str = ' | '.join(users_id_list)
-        # 删除用户组
-        await User.filter(eval(users_id_list_str)).delete()
+        # 需删除的用户的 queryset
+        tmp_filter_queryset = User.filter(eval(users_id_list_str))
+        # 删除 redis 中的用户权限(先取出所有name)
+        tmp_users_username = await tmp_filter_queryset.all().values_list('username', flat=True)
+        # 删除用户
+        await tmp_filter_queryset.delete()
+        # 删除redis中的用户权限
+        await batch_delete_redis_permissions([tmp_user_username + '_user' for tmp_user_username in tmp_users_username],
+                                             app)
         return True
     else:
         raise UserNotFindException('用户不存在')

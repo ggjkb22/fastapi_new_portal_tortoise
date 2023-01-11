@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends
 
 from .dependencies import create_group_depends, create_user_depends, delete_groups_depends, delete_users_depends, \
     get_user_range_depends, get_group_range_depends, get_group_permission_depends, get_user_permission_depends, \
-    get_myself_info_depends
+    get_myself_info_depends, get_user_info_depends, get_group_info_depends
 from .login.dependencies import user_login
 from .models import User, Group
 from .schemas import UserResponse, GroupResponse, GroupPermissionResponse, UserPermissionResponse, TokenResponse, \
-    MyselfResponse
+    MyselfResponse, GroupInfoResponse
 
 auth_router = APIRouter()
 
@@ -37,6 +37,12 @@ async def get_myself_info_route(current_user_info: User = Depends(get_myself_inf
     return current_user_info
 
 
+@auth_router.get('/get-user-info/', summary='查看指定用户信息', response_model=MyselfResponse)
+async def get_user_info_route(user_info: User = Depends(get_user_info_depends)):
+    """查看指定用户信息"""
+    return user_info
+
+
 @auth_router.get('/get-users/', summary='查看完整用户列表', response_model=List[UserResponse])
 async def get_users_route(users: List[User] = Depends(get_user_range_depends)):
     """获取用户列表(分页)"""
@@ -59,6 +65,12 @@ async def delete_groups_route(delete_groups_res: bool = Depends(delete_groups_de
 
 
 # 查
+@auth_router.get('/get-group-info/', summary='查看指定用户组信息', response_model=GroupInfoResponse)
+async def get_user_info_route(group_info: User = Depends(get_group_info_depends)):
+    """查看指定用户组信息"""
+    return group_info
+
+
 @auth_router.get('/get-groups/', summary='查看完整用户组列表', response_model=List[GroupResponse])
 async def get_groups_route(groups: List[Group] = Depends(get_group_range_depends)):
     """获取用户组列表(分页)"""

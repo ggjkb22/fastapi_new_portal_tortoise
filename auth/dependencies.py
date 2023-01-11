@@ -9,7 +9,7 @@ from . import curd
 from .login.dependencies import get_current_user
 from .models import User
 from .schemas import UserCreate, GroupCreate, GroupSelect, GroupPermissionResponse, UserSelect, \
-    UserPermissionResponse, MyselfResponse, UserDelete, GroupDelete
+    UserPermissionResponse, MyselfResponse, UserDelete, GroupDelete, GroupInfoResponse
 from .utils.verify_user_permissions import VerifyUserPermissions
 
 settings = get_settings()
@@ -62,7 +62,9 @@ async def delete_users_depends(*, general_permission_verify=Depends(general_perm
     """删除用户(单个或多个)依赖项"""
     request, current_user = general_permission_verify
     try:
-        users_delete_res = await curd.delete_users(users_id=user_delete_data.users_id)
+        if current_user.id in user_delete_data.users_id:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="无法删除当前登录用户!")
+        users_delete_res = await curd.delete_users(users_id=user_delete_data.users_id, app=request.app)
     except curd.UserNotFindException as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except IntegrityError as e:
@@ -77,19 +79,35 @@ async def get_myself_info_depends(*, general_permission_verify=Depends(general_p
     request, current_user = general_permission_verify
     # 获取当前用户所属的用户组
     user_groups = await curd.get_user_groups(user=current_user)
-    print("*"*20,user_groups)
     # 获取当前用户所拥有的权限
     user_permissions = await curd.get_user_permissions(user=current_user, app=request.app)
-    print("*"*20,user_permissions)
     return MyselfResponse(id=current_user.id, username=current_user.username, description=current_user.description,
                           create_datetime=current_user.create_datetime, modify_datetime=current_user.modify_datetime,
                           groups=user_groups, permissions=user_permissions)
 
 
 @VerifyUserPermissions({'all_site_permission': 8})
+async def get_user_info_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                user_id: int = Query(..., ge=1, title='用户ID')):
+    """获取指定用户的相关信息的依赖项"""
+    request, current_user = general_permission_verify
+    # 获取User对象
+    appoint_user = await curd.get_user(user_id=user_id)
+    if appoint_user is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="未找到该用户")
+    # 获取指定用户所属的用户组
+    user_groups = await curd.get_user_groups(user=appoint_user)
+    # 获取指定用户所拥有的权限
+    user_permissions = await curd.get_user_permissions(user=appoint_user, app=request.app)
+    return MyselfResponse(id=appoint_user.id, username=appoint_user.username, description=appoint_user.description,
+                          create_datetime=appoint_user.create_datetime, modify_datetime=appoint_user.modify_datetime,
+                          groups=user_groups, permissions=user_permissions)
+
+
+@VerifyUserPermissions({'all_site_permission': 8})
 async def get_user_range_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                  paging_data: Dict = Depends(general_paging_depends)):
-    """获取用户列表"""
+    """获取用户列表的依赖项"""
     request, current_user = general_permission_verify
     page = paging_data['page']
     limit = paging_data['limit']
@@ -118,7 +136,7 @@ async def delete_groups_depends(*, general_permission_verify=Depends(general_per
     """删除用户组(单个或多个)依赖项"""
     request, current_user = general_permission_verify
     try:
-        groups_delete_res = await curd.delete_groups(groups_id=group_delete_data.groups_id)
+        groups_delete_res = await curd.delete_groups(groups_id=group_delete_data.groups_id, app=request.app)
     except curd.GroupNotFindException as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except IntegrityError as e:
@@ -128,6 +146,24 @@ async def delete_groups_depends(*, general_permission_verify=Depends(general_per
 
 
 # 查
+@VerifyUserPermissions({'all_site_permission': 8})
+async def get_group_info_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                 group_id: int = Query(..., ge=1, title='用户组ID')):
+    """获取指定用户组的相关信息的依赖项"""
+    request, current_user = general_permission_verify
+    # 获取Group对象
+    appoint_group = await curd.get_group(group_id=group_id)
+    if appoint_group is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="未找到该用户组")
+    # 获取指定用户组所拥有的权限
+    group_permissions = await curd.get_group_permissions(group=appoint_group, app=request.app)
+    return GroupInfoResponse(id=appoint_group.id, name=appoint_group.name,
+                             description=appoint_group.description,
+                             create_datetime=appoint_group.create_datetime,
+                             modify_datetime=appoint_group.modify_datetime,
+                             permissions=group_permissions)
+
+
 @VerifyUserPermissions({'all_site_permission': 8})
 async def get_group_range_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                   paging_data: Dict = Depends(general_paging_depends)):

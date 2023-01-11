@@ -16,7 +16,7 @@ class PermissionLevel(IntEnum):
 class UserGroupRel(AbstractPKModel):
     """User与Group多对多关联表"""
     user: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User', on_delete=fields.CASCADE)
-    group: fields.ForeignKeyRelation['Group'] = fields.ForeignKeyField('models.Group', on_delete=fields.CASCADE)
+    group: fields.ForeignKeyRelation['Group'] = fields.ForeignKeyField('models.Group', on_delete=fields.RESTRICT)
     join_datetime = fields.DatetimeField(auto_now_add=True, description="用户加入用户组的时间")
 
     class Meta:

@@ -38,14 +38,15 @@ class Settings(BaseSettings):
     MEDIA_BASE_PATH: str = os.path.join(BASE_DIR, MEDIA_BASE_FOLDER_NAME)  # 文件上传位置
     IMAGE_UPLOAD_MAXSIZE = 20 * 1024 * 1024  # 图片上传最大大小20MB(单位:字节)
     IMAGE_UPLOAD_ALLOW_FORMAT = [".gif", ".png", ".jpg", ".jpeg", ".bmp", ".webp"]  # 图片上传允许格式
-    FILE_UPLOAD_MAXSIZE = 150 * 1024 * 1024  # 文件上传最大大小150MB(单位:字节)
+    FILE_UPLOAD_MAXSIZE = 400 * 1024 * 1024  # 文件上传最大大小150MB(单位:字节)
     FILE_UPLOAD_ALLOW_FORMAT = [".rar", ".doc", ".docx", ".zip", ".7z", ".pdf", ".txt", ".swf", ".xlsx", ".xls", ".ppt",
                                 ".gif", ".png", ".jpg", ".jpeg", ".bmp", ".mp4", ".flv", ".avi", ".mpg", ".wmv", ".3gp",
                                 ".mov", ".asf", ".asx", ".vob", ".wmv9", ".rm", ".rmvb", ".mp3", ".wma", ".flac",
                                 ".aac,", ".mmf", ".amr,", ".m4a", ".m4r", ".ogg", ".eav", ".wv", ".ofd"]
 
     # 分页配置
-    PAGING_MAX_LIMIT: int = 2000
+    PAGING_MAX_LIMIT: int = 2000  # 单页最大显示条数
+
     # EXCLUDE_CONTENT_FIELD: Set[str] = {
     #     # 不允许自定义的Content字段(ContentType的字段类型由枚举类动态构造)
     #     'id',

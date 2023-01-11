@@ -97,6 +97,11 @@ class GroupResponse(GroupBase):
     modify_datetime: datetime
 
 
+class GroupInfoResponse(GroupResponse):
+    """用户组详细数据响应数据模型"""
+    permissions: Dict
+
+
 class GroupToDB(GroupBase):
     """与数据库对应的用户组数据模型"""
     id: int
@@ -151,9 +156,15 @@ class UserResponse(UserBase):
         orm_mode = True
 
 
+class MyselfGroupsResponse(GroupResponse):
+    """当前登录用户的用户组信息响应数据模型"""
+    join_group_datetime: datetime
+
+
 class MyselfResponse(UserResponse):
     """当前登录用户信息响应数据模型"""
-    groups: Union[Tuple[GroupResponse, datetime], Tuple] = tuple()
+    # groups: Union[Tuple[GroupResponse, datetime], Tuple] = tuple()
+    groups: Union[Tuple[MyselfGroupsResponse], Tuple] = tuple()
     permissions: Dict
 
 
@@ -166,4 +177,3 @@ class UserSelect(BaseModel):
 class UserDelete(BaseModel):
     """用于删除用户的数据模型"""
     users_id: Set[conint(ge=2)]
-
