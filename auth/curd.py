@@ -270,7 +270,7 @@ async def create_group(group_create_data: GroupCreate) -> Group:
 
 # 删
 @atomic()
-async def delete_groups(*, groups_id=Set[int], app):
+async def delete_groups(groups_id:Set[int], app):
     """删除用户组(单个或多个)"""
     groups_id_list = [f"Q(id={group_id})" for group_id in groups_id if group_id != 1]
     if groups_id_list:
@@ -279,12 +279,19 @@ async def delete_groups(*, groups_id=Set[int], app):
         tmp_filter_queryset = Group.filter(eval(groups_id_list_str))
         # 删除 redis 中的用户组权限(先取出所有name)
         tmp_groups_name = await tmp_filter_queryset.all().values_list('name', flat=True)
+        delete_count = len(tmp_groups_name)
         # 删除用户组
         await tmp_filter_queryset.delete()
         await batch_delete_redis_permissions([tmp_group_name + '_group' for tmp_group_name in tmp_groups_name], app)
-        return True
+        return delete_count
     else:
         raise GroupNotFindException('用户组不存在')
+
+
+# 改
+@atomic()
+async def modify_group(group_id:int):
+    asd
 
 
 # 用户
@@ -315,8 +322,10 @@ async def get_user(user_id: Optional[int] = None, username: Optional[str] = None
 async def get_user_range(page: int, limit: int):
     """获取用户列表(分页)"""
     offset_arg = (page - 1) * limit
-    user_range = await User.all().offset(offset_arg).limit(limit)
-    return user_range
+    users_count = await User.annotate(total_count=Count('id')).values_list('total_count', flat=True)
+    users_count = users_count[0]
+    user_range = await User.all().annotate().offset(offset_arg).limit(limit)
+    return users_count, user_range
 
 
 async def get_group_users(group: Group) -> Tuple[User, datetime]:
@@ -365,11 +374,12 @@ async def delete_users(*, users_id=Set[int], app):
         tmp_filter_queryset = User.filter(eval(users_id_list_str))
         # 删除 redis 中的用户权限(先取出所有name)
         tmp_users_username = await tmp_filter_queryset.all().values_list('username', flat=True)
+        delete_count = len(tmp_users_username)
         # 删除用户
         await tmp_filter_queryset.delete()
         # 删除redis中的用户权限
         await batch_delete_redis_permissions([tmp_user_username + '_user' for tmp_user_username in tmp_users_username],
                                              app)
-        return True
+        return delete_count
     else:
         raise UserNotFindException('用户不存在')

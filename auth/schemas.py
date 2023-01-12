@@ -156,6 +156,12 @@ class UserResponse(UserBase):
         orm_mode = True
 
 
+class UsersResponse(BaseModel):
+    """用户列表响应数据模型"""
+    total_count: int
+    result: List[UserResponse]
+
+
 class MyselfGroupsResponse(GroupResponse):
     """当前登录用户的用户组信息响应数据模型"""
     join_group_datetime: datetime

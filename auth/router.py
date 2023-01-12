@@ -6,28 +6,42 @@ from fastapi import APIRouter, Depends
 
 from .dependencies import create_group_depends, create_user_depends, delete_groups_depends, delete_users_depends, \
     get_user_range_depends, get_group_range_depends, get_group_permission_depends, get_user_permission_depends, \
-    get_myself_info_depends, get_user_info_depends, get_group_info_depends
+    get_myself_info_depends, get_user_info_depends, get_group_info_depends, modify_user_depends, modify_group_depends, \
+    modify_myself_depends
 from .login.dependencies import user_login
 from .models import User, Group
 from .schemas import UserResponse, GroupResponse, GroupPermissionResponse, UserPermissionResponse, TokenResponse, \
-    MyselfResponse, GroupInfoResponse
+    MyselfResponse, GroupInfoResponse, UsersResponse
 
 auth_router = APIRouter()
 
 
 # 用户
 # 增
-@auth_router.post('/register-user/', summary='注册用户', response_model=UserResponse)
-async def register_user_route(created_user: User = Depends(create_user_depends)):
-    """注册用户"""
-    return created_user
+@auth_router.post('/register-user/', summary='创建用户', response_model=UserResponse)
+async def register_user_route(created_user_res: User = Depends(create_user_depends)):
+    """创建用户"""
+    return created_user_res
 
 
 # 删
 @auth_router.delete('/delete-users/', summary='删除用户(单个或多个)')
-async def delete_users_route(delete_users_res: bool = Depends(delete_users_depends)):
+async def delete_users_route(delete_users_res: int = Depends(delete_users_depends)):
     """删除用户(单个或多个)"""
     return delete_users_res
+
+
+# 改
+@auth_router.put('/modify-myself/', summary='修改当前用户信息')
+async def modify_myself_route(modified_myself_res: User = Depends(modify_myself_depends)):
+    """修改当前用户信息"""
+    return modified_myself_res
+
+
+@auth_router.put('/modify-user/', summary='修改用户')
+async def modify_user_route(modified_user_res: User = Depends(modify_user_depends)):
+    """修改用户"""
+    return modified_user_res
 
 
 # 查
@@ -43,7 +57,7 @@ async def get_user_info_route(user_info: User = Depends(get_user_info_depends)):
     return user_info
 
 
-@auth_router.get('/get-users/', summary='查看完整用户列表', response_model=List[UserResponse])
+@auth_router.get('/get-users/', summary='查看完整用户列表', response_model=UsersResponse)
 async def get_users_route(users: List[User] = Depends(get_user_range_depends)):
     """获取用户列表(分页)"""
     return users
@@ -59,9 +73,16 @@ async def create_group_route(group: Group = Depends(create_group_depends)):
 
 # 删
 @auth_router.delete('/delete-groups/', summary='删除用户组(单个或多个)')
-async def delete_groups_route(delete_groups_res: bool = Depends(delete_groups_depends)):
+async def delete_groups_route(delete_groups_res: int = Depends(delete_groups_depends)):
     """删除用户组(单个或多个)"""
     return delete_groups_res
+
+
+# 改
+@auth_router.put('/modify-group/', summary='修改用户组信息')
+async def modify_user_route(modified_group_res: Group = Depends(modify_group_depends)):
+    """修改用户组"""
+    return modified_group_res
 
 
 # 查

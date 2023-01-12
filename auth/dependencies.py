@@ -9,7 +9,7 @@ from . import curd
 from .login.dependencies import get_current_user
 from .models import User
 from .schemas import UserCreate, GroupCreate, GroupSelect, GroupPermissionResponse, UserSelect, \
-    UserPermissionResponse, MyselfResponse, UserDelete, GroupDelete, GroupInfoResponse
+    UserPermissionResponse, MyselfResponse, UserDelete, GroupDelete, GroupInfoResponse, UsersResponse
 from .utils.verify_user_permissions import VerifyUserPermissions
 
 settings = get_settings()
@@ -73,6 +73,22 @@ async def delete_users_depends(*, general_permission_verify=Depends(general_perm
         return users_delete_res
 
 
+# 改
+async def modify_myself_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                ):
+    """修改当前用户信息的依赖项"""
+    request, current_user = general_permission_verify
+    asdas
+
+
+@VerifyUserPermissions({'all_site_permission': 8})
+async def modify_user_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                               ):
+    """修改用户的依赖项"""
+    request, current_user = general_permission_verify
+    dsasd
+
+
 # 查
 async def get_myself_info_depends(*, general_permission_verify=Depends(general_permission_verify_depends)):
     """获取当前用户的相关信息的依赖项"""
@@ -111,8 +127,9 @@ async def get_user_range_depends(*, general_permission_verify=Depends(general_pe
     request, current_user = general_permission_verify
     page = paging_data['page']
     limit = paging_data['limit']
-    user_range = await curd.get_user_range(page=page, limit=limit)
-    return user_range
+    users_count, user_range = await curd.get_user_range(page=page, limit=limit)
+    print(users_count, user_range)
+    return UsersResponse(total_count=users_count, result=user_range)
 
 
 # 用户组
@@ -143,6 +160,15 @@ async def delete_groups_depends(*, general_permission_verify=Depends(general_per
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="存在关联数据,无法删除!")
     else:
         return groups_delete_res
+
+
+# 改
+@VerifyUserPermissions({'all_site_permission': 8})
+async def modify_group_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                               ):
+    """修改用户组的依赖项"""
+    request, current_user = general_permission_verify
+    dsasd
 
 
 # 查
