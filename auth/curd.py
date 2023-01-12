@@ -6,7 +6,7 @@ from tortoise.expressions import Q, F
 from tortoise.functions import Count
 from tortoise.transactions import atomic
 from .models import User, Permission, Group, UserGroupRel, UserPermissionRel, GroupPermissionRel
-from .schemas import UserCreate, GroupCreate, MyselfGroupsResponse
+from .schemas import UserCreate, GroupCreate, MyselfGroupsResponse, UserModify, GroupModify, MyselfModify
 
 
 # curd 逻辑功能封装
@@ -91,7 +91,7 @@ class PermissionsRedis:
 
 
 # 批量删除redis中的权限
-async def batch_delete_redis_permissions(names, app) -> bool:
+async def batch_delete_redis_permissions(names, app):
     """批量删除redis中的权限"""
     for name in names:
         tmp_data_redis = PermissionsRedis(app=app, permission_source_name=name)
@@ -117,7 +117,7 @@ async def get_group_permissions(group: Group, app, update_redis=False):
             # 如果redis有权限数据则直接返回结果
             return group_redis_permissions
 
-    # 如果redis没有权限数据则去sql中读取,并在读取之后将权限数据写入redis
+    # 如果redis没有权限数据、或是update_redis为True,则去sql中读取,并在读取之后将权限数据写入redis
     tem_group_permissions_dict = PermissionDict()
     tmp_group_permissions = await GroupPermissionRel.filter(group=group).all()
     for group_permission in tmp_group_permissions:
@@ -125,6 +125,9 @@ async def get_group_permissions(group: Group, app, update_redis=False):
         group_permission_codename = group_permission_obj.code_name
         tem_group_permissions_dict[group_permission_codename] = group_permission.permission_level.value
     group_permissions = permission_dict_mix(tem_group_permissions_dict)
+    # 这边为了配合update_redis, 确保redis中该hash的key中无数据, 先清空一下redis中的相关数据
+    if update_redis:
+        await group_redis_data.clear()
     # 在读取之后将权限数据写入redis
     await group_redis_data.save(group_permissions)
     return group_permissions
@@ -148,7 +151,7 @@ async def get_user_permissions(user: User, app, update_redis=False):
             # 如果redis有权限数据则直接返回结果
             return user_redis_permissions
 
-    # 如果redis没有权限数据则去sql中读取,并在读取之后将权限数据写入redis
+    # 如果redis没有权限数据、或是update_redis为True,则去sql中读取,并在读取之后将权限数据写入redis
     # 用户自身的权限
     tem_single_user_permissions_dict = PermissionDict()
     single_user_permissions = await UserPermissionRel.filter(user=user).all()
@@ -168,6 +171,9 @@ async def get_user_permissions(user: User, app, update_redis=False):
 
     # 将所有权限融合,取最高权限返回
     user_permissions = permission_dict_mix(tem_single_user_permissions_dict, *tem_user_groups_permissions_list)
+    # 这边为了配合update_redis, 确保redis中该hash的key中无数据, 先清空一下redis中的相关数据
+    if update_redis:
+        await user_redis_data.clear()
     # 在读取之后将权限数据写入redis
     await user_redis_data.save(user_permissions)
     return user_permissions
@@ -175,30 +181,47 @@ async def get_user_permissions(user: User, app, update_redis=False):
 
 # 增
 @atomic()
-async def add_group_permissions(group_create_data: GroupCreate, group: Group):
+async def add_group_permissions(group_permissions, group: Group):
     """添加用户组的权限"""
-    permission_list = [f"Q(id={permission_id})" for permission_id, _ in group_create_data.permissions]
+    permission_list = [f"Q(id={permission_id})" for permission_id, _ in group_permissions]
     if permission_list:
         permission_list_str = ' | '.join(permission_list)
         permissions = await Permission.filter(eval(permission_list_str)).all()
         for permission in permissions:
-            for permission_id, permission_level in group_create_data.permissions:
+            for permission_id, permission_level in group_permissions:
                 if permission.id == permission_id:
                     await GroupPermissionRel.create(group=group, permission=permission,
                                                     permission_level=permission_level)
 
 
 @atomic()
-async def add_user_permissions(user_create_data: UserCreate, user: User):
+async def add_user_permissions(user_permissions, user: User):
     """添加用户的权限"""
-    permission_list = [f"Q(id={permission_id})" for permission_id, _ in user_create_data.permissions]
+    permission_list = [f"Q(id={permission_id})" for permission_id, _ in user_permissions]
     if permission_list:
         permission_list_str = ' | '.join(permission_list)
         permissions = await Permission.filter(eval(permission_list_str)).all()
         for permission in permissions:
-            for permission_id, permission_level in user_create_data.permissions:
+            for permission_id, permission_level in user_permissions:
                 if permission.id == permission_id:
                     await UserPermissionRel.create(user=user, permission=permission, permission_level=permission_level)
+
+
+# 删
+@atomic()
+async def clear_user_permission(user: User):
+    """清空用户的权限"""
+    clear_res = await UserPermissionRel.filter(user=user).delete()
+    print(clear_res)
+    return clear_res
+
+
+@atomic()
+async def clear_group_permission(group: Group):
+    """清空用户组的权限"""
+    clear_res = await UserPermissionRel.filter(group=group).delete()
+    print(clear_res)
+    return clear_res
 
 
 # 用户组
@@ -264,13 +287,13 @@ async def create_group(group_create_data: GroupCreate) -> Group:
         raise GroupExistException("该用户组已存在")
     group = await Group.create(name=group_create_data.name, description=group_create_data.description)
     # 添加用户组的权限
-    await add_group_permissions(group_create_data, group)
+    await add_group_permissions(group_create_data.permissions, group)
     return group
 
 
 # 删
 @atomic()
-async def delete_groups(groups_id:Set[int], app):
+async def delete_groups(groups_id: Set[int], app):
     """删除用户组(单个或多个)"""
     groups_id_list = [f"Q(id={group_id})" for group_id in groups_id if group_id != 1]
     if groups_id_list:
@@ -290,7 +313,8 @@ async def delete_groups(groups_id:Set[int], app):
 
 # 改
 @atomic()
-async def modify_group(group_id:int):
+async def modify_group(group_modify_data: GroupModify):
+    """修改用户组"""
     asd
 
 
@@ -353,13 +377,14 @@ async def create_user(user_create_data: UserCreate) -> User:
     """创建单个用户"""
     if await get_user(username=user_create_data.username):
         raise UserExistException("该用户已存在")
-    user = User(username=user_create_data.username, description=user_create_data.description)
+    user = User(username=user_create_data.username, description=user_create_data.description,
+                is_disable=user_create_data.is_disable)
     user.password = user_create_data.password
     await user.save()
     # 添加用户的用户组
     await add_user_groups(user_create_data, user)
     # 添加用户的权限
-    await add_user_permissions(user_create_data, user)
+    await add_user_permissions(user_create_data.permissions, user)
     return user
 
 
@@ -383,3 +408,27 @@ async def delete_users(*, users_id=Set[int], app):
         return delete_count
     else:
         raise UserNotFindException('用户不存在')
+
+
+# 改
+@atomic()
+async def modify_user(user_modify_data: UserModify):
+    """修改用户(包含用户的用户组、权限等)"""
+    update_data = user_modify_data.dict(exclude_none=True)
+    await get_user(user_id=update_data['user_id'])
+
+
+
+@atomic()
+async def modify_myself(current_user: User, myself_modify_data: MyselfModify):
+    """
+    修改当前用户信息(只能修改小部分无关紧要的信息)
+        1.目前只能修改密码
+    """
+    update_data = myself_modify_data.dict(exclude_none=True)
+    # 如果有传入符合要求的新密码,则对当前用户的密码进行修改
+    if update_data:
+        current_user.password = myself_modify_data.password
+        await current_user.save()
+        return True
+    return False

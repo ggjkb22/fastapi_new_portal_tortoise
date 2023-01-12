@@ -79,9 +79,10 @@ class GroupCreate(GroupBase):
     def check_permissions(cls, values):
         """
         重复权限验证器
-            1.将权限单独拉出来整成一个集合,如果该集合的长度与原集合的长度相同,则验证通过
+            1.验证是否有出现一个权限多次出现的情况
         """
-        values_set = set([i[0] for i in values])
+        values_set = set([permission_id for permission_id, _ in values])
+        # 将权限单独拉出来整成一个集合,如果该集合的长度与原集合的长度相同,则验证通过
         if not len(values) == len(values_set):
             raise ValueError('上传权限ID有误,存在相同的权限')
         return values
@@ -118,11 +119,17 @@ class GroupDelete(BaseModel):
     groups_id: Set[conint(ge=2)]
 
 
+class GroupModify(GroupDelete, GroupCreate):
+    """用于修改用户的数据模型"""
+    pass
+
+
 # 用户数据模型
 class UserBase(BaseModel):
     """用户基类数据模型"""
     username: constr(max_length=50, min_length=2)  # 简单的验证,constr等也可以代替Field
     description: Optional[str] = Field(default=None, max_length=300)
+    is_disable: bool = False
 
 
 class UserCreate(UserBase):
@@ -138,9 +145,10 @@ class UserCreate(UserBase):
     def check_permissions(cls, values):
         """
         重复权限验证器
-            1.将权限单独拉出来整成一个集合,如果该集合的长度与原集合的长度相同,则验证通过
+            1.验证是否有出现一个权限多次出现的情况
         """
-        values_set = set([i[0] for i in values])
+        values_set = set([permission_id for permission_id, _ in values])
+        # 将权限单独拉出来整成一个集合,如果该集合的长度与原集合的长度相同,则验证通过
         if not len(values) == len(values_set):
             raise ValueError('上传权限ID有误,存在相同的权限')
         return values
@@ -169,7 +177,6 @@ class MyselfGroupsResponse(GroupResponse):
 
 class MyselfResponse(UserResponse):
     """当前登录用户信息响应数据模型"""
-    # groups: Union[Tuple[GroupResponse, datetime], Tuple] = tuple()
     groups: Union[Tuple[MyselfGroupsResponse], Tuple] = tuple()
     permissions: Dict
 
@@ -183,3 +190,30 @@ class UserSelect(BaseModel):
 class UserDelete(BaseModel):
     """用于删除用户的数据模型"""
     users_id: Set[conint(ge=2)]
+
+
+class MyselfModify(BaseModel):
+    """用于修改当前用户信息的数据模型"""
+    password: Optional[str] = Field(default=None, max_length=20, min_length=8)
+
+
+class UserModify(BaseModel):
+    """用于修改用户的数据模型"""
+    user_id: conint(ge=2)
+    password: Optional[str] = Field(default=None, max_length=20, min_length=8)
+    groups: Set[conint(ge=1)] = set()
+    permissions: Set[Tuple[conint(ge=1), PermissionLevel]] = set()
+
+    @validator('permissions')
+    def check_permissions(cls, values):
+        """
+        重复权限验证器
+            1.验证是否有出现一个权限多次出现的情况
+        """
+        values_set = set([permission_id for permission_id, _ in values])
+        # 将权限单独拉出来整成一个集合,如果该集合的长度与原集合的长度相同,则验证通过
+        if not len(values) == len(values_set):
+            raise ValueError('上传权限ID有误,存在相同的权限')
+        return values
+
+

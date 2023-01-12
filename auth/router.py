@@ -80,7 +80,7 @@ async def delete_groups_route(delete_groups_res: int = Depends(delete_groups_dep
 
 # 改
 @auth_router.put('/modify-group/', summary='修改用户组信息')
-async def modify_user_route(modified_group_res: Group = Depends(modify_group_depends)):
+async def modify_group_route(modified_group_res: Group = Depends(modify_group_depends)):
     """修改用户组"""
     return modified_group_res
 

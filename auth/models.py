@@ -67,6 +67,7 @@ class User(AbstractPKModel, MixinTimeFiled):
     username = fields.CharField(max_length=50, null=False, unique=True, index=True, description='用户名')
     hashed_password = fields.CharField(max_length=256, null=True, description='密码哈希')
     description = fields.CharField(max_length=300, null=True, description='备注')
+    is_disable = fields.BooleanField(default=False, null=False, description='是否禁用')
     groups: fields.ManyToManyRelation['Group'] = fields.ManyToManyField('models.Group', related_name='users',
                                                                         through='auth_user_group')
     permissions: fields.ManyToManyRelation['Permission'] = fields.ManyToManyField('models.Permission',
@@ -77,7 +78,7 @@ class User(AbstractPKModel, MixinTimeFiled):
     contents: fields.ReverseRelation['Content']  # 与 Content 一对多
     attachment_images: fields.ReverseRelation['AttachmentImage']  # 与 AttachmentImage 一对多
     attachment_files: fields.ReverseRelation['AttachmentFile']  # 与 AttachmentFile 一对多
-    # content_models: fields.ReverseRelation['ConetntModel']          # 与 ConetntModel 一对多
+    # content_models: fields.ReverseRelation['ConetntModel']    # 与 ConetntModel 一对多
     content_types: fields.ReverseRelation['ContentType']  # 与 ContentType 一对多
 
     class Meta:

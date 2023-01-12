@@ -9,7 +9,8 @@ from . import curd
 from .login.dependencies import get_current_user
 from .models import User
 from .schemas import UserCreate, GroupCreate, GroupSelect, GroupPermissionResponse, UserSelect, \
-    UserPermissionResponse, MyselfResponse, UserDelete, GroupDelete, GroupInfoResponse, UsersResponse
+    UserPermissionResponse, MyselfResponse, UserDelete, GroupDelete, GroupInfoResponse, UsersResponse, \
+    UserModify, GroupModify, MyselfModify
 from .utils.verify_user_permissions import VerifyUserPermissions
 
 settings = get_settings()
@@ -75,18 +76,23 @@ async def delete_users_depends(*, general_permission_verify=Depends(general_perm
 
 # 改
 async def modify_myself_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                ):
-    """修改当前用户信息的依赖项"""
+                                myself_modify_data: MyselfModify):
+    """
+    修改当前用户信息的依赖项(只能修改小部分无关紧要的信息)
+        1.目前只能修改密码
+    """
     request, current_user = general_permission_verify
-    asdas
+    modify_myself_res = await curd.modify_myself(current_user=current_user,myself_modify_data=myself_modify_data)
+    return modify_myself_res
 
 
 @VerifyUserPermissions({'all_site_permission': 8})
 async def modify_user_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                               ):
+                              user_modify_data: UserModify):
     """修改用户的依赖项"""
     request, current_user = general_permission_verify
-    dsasd
+    modify_user_res = await curd.modify_user(user_modify_data)
+    return modify_user_res
 
 
 # 查
@@ -165,7 +171,7 @@ async def delete_groups_depends(*, general_permission_verify=Depends(general_per
 # 改
 @VerifyUserPermissions({'all_site_permission': 8})
 async def modify_group_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                               ):
+                               group_modify_data: GroupModify):
     """修改用户组的依赖项"""
     request, current_user = general_permission_verify
     dsasd
