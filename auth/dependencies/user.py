@@ -5,6 +5,8 @@ from tortoise.exceptions import IntegrityError
 from auth.dependencies.general import general_permission_verify_depends, general_paging_depends
 from auth.schemas.user import UserCreate, UserDelete, MyselfModify, UserModify, MyselfResponse, UsersResponse
 from auth.curd import user as auth_user_curd
+from auth.curd import group as auth_group_curd
+from auth.curd import permission as auth_permission_curd
 from auth.utils.verify_user_permissions import VerifyUserPermissions
 
 
@@ -32,6 +34,7 @@ async def delete_users_depends(*, general_permission_verify=Depends(general_perm
     """删除用户(单个或多个)依赖项"""
     request, current_user = general_permission_verify
     try:
+        print(current_user.id)
         if current_user.id in user_delete_data.users_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="无法删除当前登录用户!")
         users_delete_res = await auth_user_curd.delete_users(users_id=user_delete_data.users_id, app=request.app)
@@ -69,9 +72,9 @@ async def get_myself_info_depends(*, general_permission_verify=Depends(general_p
     """获取当前用户的相关信息的依赖项"""
     request, current_user = general_permission_verify
     # 获取当前用户所属的用户组
-    user_groups = await auth_user_curd.get_user_groups(user=current_user)
+    user_groups = await auth_group_curd.get_user_groups(user=current_user)
     # 获取当前用户所拥有的权限
-    user_permissions = await auth_user_curd.get_user_permissions(user=current_user, app=request.app)
+    user_permissions = await auth_permission_curd.get_user_permissions(user=current_user, app=request.app)
     return MyselfResponse(id=current_user.id, username=current_user.username, description=current_user.description,
                           create_datetime=current_user.create_datetime, modify_datetime=current_user.modify_datetime,
                           groups=user_groups, permissions=user_permissions)
@@ -87,9 +90,9 @@ async def get_user_info_depends(*, general_permission_verify=Depends(general_per
     if appoint_user is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="未找到该用户")
     # 获取指定用户所属的用户组
-    user_groups = await auth_user_curd.get_user_groups(user=appoint_user)
+    user_groups = await auth_group_curd.get_user_groups(user=appoint_user)
     # 获取指定用户所拥有的权限
-    user_permissions = await auth_user_curd.get_user_permissions(user=appoint_user, app=request.app)
+    user_permissions = await auth_permission_curd.get_user_permissions(user=appoint_user, app=request.app)
     return MyselfResponse(id=appoint_user.id, username=appoint_user.username, description=appoint_user.description,
                           create_datetime=appoint_user.create_datetime, modify_datetime=appoint_user.modify_datetime,
                           groups=user_groups, permissions=user_permissions)

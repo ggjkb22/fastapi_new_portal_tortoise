@@ -9,6 +9,15 @@ from app.settings import get_settings
 settings = get_settings()
 
 
+async def connect_redis_pool():
+    """创建redis异步连接池"""
+    redis = await aioredis.from_url(
+        url=settings.REDIS_HOST, port=settings.REDIS_PORT, password=settings.REDIS_PASSWORD, db=settings.REDIS_DB,
+        encoding='utf-8', decode_responses=True
+    )
+    return redis
+
+
 @atomic()
 async def detection_admin_inited():
     """自动初始化管理员及权限"""
@@ -33,14 +42,13 @@ async def detection_admin_inited():
         user_group.group = all_site_admin_group
         await user_group.save()
         print("管理员用户创建成功!")
+        print("检测到首次开启服务,正在重置Redis数据")
+        redis = await connect_redis_pool()
+        await redis.flushdb()
+        await redis.close()
+        print("Redis数据重置成功")
     else:
         print("检测到非首次开启服务,无需初始化管理员及相关权限")
 
 
-async def connect_redis_pool():
-    """创建redis异步连接池"""
-    redis = await aioredis.from_url(
-        url=settings.REDIS_HOST, port=settings.REDIS_PORT, password=settings.REDIS_PASSWORD, db=settings.REDIS_DB,
-        encoding='utf-8', decode_responses=True
-    )
-    return redis
+

@@ -1,6 +1,7 @@
 
 from typing import Optional, Set
 from tortoise.transactions import atomic
+from tortoise.expressions import Q
 from auth.models import Group, User, UserGroupRel
 from auth.schemas.user import MyselfGroupsResponse
 from auth.schemas.group import GroupCreate, GroupModify

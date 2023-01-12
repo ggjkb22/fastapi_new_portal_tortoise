@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Optional, Set, Tuple
 from tortoise.transactions import atomic
+from tortoise.expressions import Q
 from tortoise.functions import Count
 from auth.models import Group, User, UserGroupRel
 from auth.schemas.user import UserCreate, UserModify, MyselfModify
