@@ -1,9 +1,9 @@
 from typing import Dict
 from functools import wraps
 from fastapi import HTTPException, status
-from auth.curd import get_user_permissions
+from auth.curd.permission import get_user_permissions
 
-
+# 权限检查
 # 异常类
 class PermissionVerifyFailed(Exception):
     """用户权限验证失败类"""

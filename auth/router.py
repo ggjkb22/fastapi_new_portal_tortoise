@@ -1,17 +1,17 @@
-# 路由与视图
-
 from typing import List
+from fastapi import Depends, APIRouter
+from auth.schemas.user import UserResponse, MyselfResponse, UsersResponse
+from auth.models import User, Group
+from auth.schemas.group import GroupResponse, GroupInfoResponse
+from auth.schemas.permission import GroupPermissionResponse, UserPermissionResponse
+from auth.schemas.login import TokenResponse
+from auth.dependencies.user import create_user_depends, delete_users_depends, modify_myself_depends, \
+    modify_user_depends, get_myself_info_depends, get_user_info_depends, get_user_range_depends
+from auth.dependencies.group import create_group_depends, delete_groups_depends, modify_group_depends, \
+    get_group_info_depends, get_group_range_depends
+from auth.dependencies.permission import get_group_permission_depends, get_user_permission_depends
+from auth.dependencies.login import user_login
 
-from fastapi import APIRouter, Depends
-
-from .dependencies import create_group_depends, create_user_depends, delete_groups_depends, delete_users_depends, \
-    get_user_range_depends, get_group_range_depends, get_group_permission_depends, get_user_permission_depends, \
-    get_myself_info_depends, get_user_info_depends, get_group_info_depends, modify_user_depends, modify_group_depends, \
-    modify_myself_depends
-from .login.dependencies import user_login
-from .models import User, Group
-from .schemas import UserResponse, GroupResponse, GroupPermissionResponse, UserPermissionResponse, TokenResponse, \
-    MyselfResponse, GroupInfoResponse, UsersResponse
 
 auth_router = APIRouter()
 

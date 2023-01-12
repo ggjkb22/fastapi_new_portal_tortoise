@@ -1,13 +1,12 @@
 # 用于登录验证
 
 import time
-from typing import Dict, Optional
+from typing import Dict
 from jose import jwt, JWTError
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
-from ..curd import get_user
-from ..models import User
-from ..schemas import TokenResponse
+from auth.curd.user import get_user
+from auth.schemas.login import TokenResponse
 from app.settings import get_settings
 
 # 获取配置

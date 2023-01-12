@@ -3,8 +3,8 @@
 import aioredis
 from tortoise.transactions import atomic
 from auth.models import Permission, User, Group, GroupPermissionRel, UserGroupRel
-from auth import curd as auth_curd
-from ..settings import get_settings
+from auth.curd import user as auth_curd
+from app.settings import get_settings
 
 settings = get_settings()
 

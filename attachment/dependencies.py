@@ -4,9 +4,7 @@ import time
 from typing import Dict, Optional
 from fastapi import Depends, HTTPException, status, UploadFile, File, Form, BackgroundTasks
 from app.settings import get_settings
-from auth.login.dependencies import get_current_user
-from auth.models import User
-from auth.dependencies import general_permission_verify_depends
+from auth.dependencies.general import general_permission_verify_depends
 from . import curd
 from .schemas import AttachmentImageCreate, AttachmentFileCreate, UploadError
 from .utils import GenerateAttachmentDatePath, async_save_file

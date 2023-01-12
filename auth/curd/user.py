@@ -1,0 +1,123 @@
+from datetime import datetime
+from typing import Optional, Set, Tuple
+from tortoise.transactions import atomic
+from tortoise.functions import Count
+from auth.models import Group, User, UserGroupRel
+from auth.schemas.user import UserCreate, UserModify, MyselfModify
+from auth.curd.permission import add_user_permissions, batch_delete_redis_permissions
+
+
+# 用户
+# 异常类
+class UserNotFindException(Exception):
+    """未找到用户的异常类"""
+    pass
+
+
+class UserExistException(Exception):
+    """用户已存在的异常类"""
+    pass
+
+
+# CURD
+# 查
+async def get_user(user_id: Optional[int] = None, username: Optional[str] = None) -> User:
+    """获取单个用户信息"""
+    if user_id:
+        db_query = await User.get_or_none(id=user_id)
+    elif username:
+        db_query = await User.get_or_none(username=username)
+    else:
+        raise UserNotFindException('未提供查询参数')
+    return db_query
+
+
+async def get_user_range(page: int, limit: int):
+    """获取用户列表(分页)"""
+    offset_arg = (page - 1) * limit
+    users_count = await User.annotate(total_count=Count('id')).values_list('total_count', flat=True)
+    users_count = users_count[0]
+    user_range = await User.all().annotate().offset(offset_arg).limit(limit)
+    return users_count, user_range
+
+
+async def get_group_users(group: Group) -> Tuple[User, datetime]:
+    """获取单个用户组下的所有用户"""
+    group_users_rels = await UserGroupRel.filter(group=group).all()
+    group_users = ((await group_users_rel.user.first(), group_users_rel.join_datetime) for group_users_rel in
+                   group_users_rels)
+    return group_users
+
+
+# 增
+@atomic()
+async def add_user_groups(user_create_data: UserCreate, user: User):
+    """添加用户的用户组"""
+    groups_list = [f"Q(id={group_id})" for group_id in user_create_data.groups]
+    if groups_list:
+        groups_list_str = ' | '.join(groups_list)
+        groups = await Group.filter(eval(groups_list_str)).all()
+        for group in groups:
+            await UserGroupRel.create(user=user, group=group)
+
+
+@atomic()
+async def create_user(user_create_data: UserCreate) -> User:
+    """创建单个用户"""
+    if await get_user(username=user_create_data.username):
+        raise UserExistException("该用户已存在")
+    user = User(username=user_create_data.username, description=user_create_data.description,
+                is_disable=user_create_data.is_disable)
+    user.password = user_create_data.password
+    await user.save()
+    # 添加用户的用户组
+    await add_user_groups(user_create_data, user)
+    # 添加用户的权限
+    await add_user_permissions(user_create_data.permissions, user)
+    return user
+
+
+# 删
+@atomic()
+async def delete_users(*, users_id=Set[int], app):
+    """删除用户(单个或批量)"""
+    users_id_list = [f"Q(id={user_id})" for user_id in users_id if user_id != 1]
+    if users_id_list:
+        users_id_list_str = ' | '.join(users_id_list)
+        # 需删除的用户的 queryset
+        tmp_filter_queryset = User.filter(eval(users_id_list_str))
+        # 删除 redis 中的用户权限(先取出所有name)
+        tmp_users_username = await tmp_filter_queryset.all().values_list('username', flat=True)
+        delete_count = len(tmp_users_username)
+        # 删除用户
+        await tmp_filter_queryset.delete()
+        # 删除redis中的用户权限
+        await batch_delete_redis_permissions([tmp_user_username + '_user' for tmp_user_username in tmp_users_username],
+                                             app)
+        return delete_count
+    else:
+        raise UserNotFindException('用户不存在')
+
+
+# 改
+@atomic()
+async def modify_user(user_modify_data: UserModify):
+    """修改用户(包含用户的用户组、权限等)"""
+    update_data = user_modify_data.dict(exclude_none=True)
+    await get_user(user_id=update_data['user_id'])
+
+
+
+@atomic()
+async def modify_myself(current_user: User, myself_modify_data: MyselfModify):
+    """
+    修改当前用户信息(只能修改小部分无关紧要的信息)
+        1.目前只能修改密码
+    """
+    update_data = myself_modify_data.dict(exclude_none=True)
+    # 如果有传入符合要求的新密码,则对当前用户的密码进行修改
+    if update_data:
+        current_user.password = myself_modify_data.password
+        await current_user.save()
+        return True
+    return False

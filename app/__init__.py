@@ -36,6 +36,7 @@ def get_app() -> FastAPI:
     app.include_router(topic_router, prefix='/topic', tags=['子站栏目相关'])
     app.include_router(content_router, prefix='/content', tags=['内容相关'])
     app.include_router(attachment_router, prefix='/attachment', tags=['附件上传相关'])
+    
     # 挂载静态文件路由
     init_media_folder()
     app.mount('/media', StaticFiles(directory="media"), name='media')
