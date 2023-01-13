@@ -21,6 +21,7 @@ class SubSiteExistException(Exception):
 
 
 # CURD
+# 查
 async def get_subsite(subsite_id: Optional[int] = None, subsite_prefix_path: Optional[str] = None,
                       subsite_name: Optional[str] = None):
     """获取单个子站信息"""
@@ -30,6 +31,7 @@ async def get_subsite(subsite_id: Optional[int] = None, subsite_prefix_path: Opt
     return db_query
 
 
+# 增
 @atomic()
 async def create_subsite(creator: User, subsite_create_data: SiteCreate) -> Site:
     """创建子站"""
