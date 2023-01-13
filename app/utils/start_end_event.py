@@ -19,8 +19,11 @@ async def connect_redis_pool():
 
 
 @atomic()
-async def detection_admin_inited():
-    """自动初始化管理员及权限"""
+async def detection_admin_inited(app):
+    """
+    自动初始化管理员及权限
+        1.原来是放在启动事件中运行,但在gunicorn多进程下这样做初始化会出问题,因此将其作为一个路由,通过首次的get请求来进行初始化
+    """
     admin_user = await auth_curd.get_user(username=settings.AUTH_INIT_ADMIN_USERNAME)
     if admin_user is None:
         print("检测到首次开启服务,正在初始化内置管理员及相关权限")
@@ -43,12 +46,14 @@ async def detection_admin_inited():
         await user_group.save()
         print("管理员用户创建成功!")
         print("检测到首次开启服务,正在重置Redis数据")
-        redis = await connect_redis_pool()
+        redis = app.state.redis
         await redis.flushdb()
         await redis.close()
         print("Redis数据重置成功")
+        return True
     else:
         print("检测到非首次开启服务,无需初始化管理员及相关权限")
+        return False
 
 
 

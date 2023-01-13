@@ -1,6 +1,7 @@
 fastapi_virtual/
 migrations/
 media/
+log/*
 *.sqlite3
 .git/
 .vscode/

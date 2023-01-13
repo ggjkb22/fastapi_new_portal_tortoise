@@ -2,14 +2,11 @@ from fastapi import FastAPI, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from tortoise.contrib.fastapi import register_tortoise
-from auth.router import auth_router
-from subsite.router import subsite_router
-from topic.router import topic_router
-from content.router import content_router
-from attachment.router import attachment_router
+
 from attachment.utils import init_media_folder
 from .utils.start_end_event import detection_admin_inited, connect_redis_pool
 from .settings import get_settings, TORTOISE_ORM_CONFIG
+from .router import register_app_router
 
 settings = get_settings()
 
@@ -31,12 +28,8 @@ def get_app() -> FastAPI:
     register_tortoise(app, config=TORTOISE_ORM_CONFIG)
 
     # 注册应用路由
-    app.include_router(auth_router, prefix='/auth', tags=['用户认证相关'])
-    app.include_router(subsite_router, prefix='/subsite', tags=['子站相关'])
-    app.include_router(topic_router, prefix='/topic', tags=['子站栏目相关'])
-    app.include_router(content_router, prefix='/content', tags=['内容相关'])
-    app.include_router(attachment_router, prefix='/attachment', tags=['附件上传相关'])
-    
+    register_app_router(app)
+
     # 挂载静态文件路由
     init_media_folder()
     app.mount('/media', StaticFiles(directory="media"), name='media')
@@ -46,8 +39,8 @@ def get_app() -> FastAPI:
     # 服务开启函数
     @app.on_event("startup")
     async def startup_event():
-        # 检测管理员数据是否已初始化
-        await detection_admin_inited()
+        # # 检测管理员数据是否已初始化
+        # await detection_admin_inited()
         # 创建redis连接池
         app.state.redis = await connect_redis_pool()
         print('redis连接池创建成功')
