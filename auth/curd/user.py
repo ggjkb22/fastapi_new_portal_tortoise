@@ -3,9 +3,9 @@ from typing import Optional, Set, Tuple
 from tortoise.transactions import atomic
 from tortoise.expressions import Q
 from tortoise.functions import Count
-from auth.models import Group, User, UserGroupRel
+from auth.models import Group, User, UserGroupRel, UserPermissionRel
 from auth.schemas.user import UserCreate, UserModify, MyselfModify
-from auth.curd.permission import add_user_permissions, batch_delete_redis_permissions
+from auth.curd import permission as permission_curd
 
 
 # 用户
@@ -52,9 +52,9 @@ async def get_group_users(group: Group) -> Tuple[User, datetime]:
 
 # 增
 @atomic()
-async def add_user_groups(user_create_data: UserCreate, user: User):
+async def add_user_groups(need_groups, user: User):
     """添加用户的用户组"""
-    groups_list = [f"Q(id={group_id})" for group_id in user_create_data.groups]
+    groups_list = [f"Q(id={group_id})" for group_id in need_groups]
     if groups_list:
         groups_list_str = ' | '.join(groups_list)
         groups = await Group.filter(eval(groups_list_str)).all()
@@ -72,9 +72,9 @@ async def create_user(user_create_data: UserCreate) -> User:
     user.password = user_create_data.password
     await user.save()
     # 添加用户的用户组
-    await add_user_groups(user_create_data, user)
+    await add_user_groups(user_create_data.groups, user)
     # 添加用户的权限
-    await add_user_permissions(user_create_data.permissions, user)
+    await permission_curd.add_user_permissions(user_create_data.permissions, user)
     return user
 
 
@@ -93,20 +93,39 @@ async def delete_users(*, users_id=Set[int], app):
         # 删除用户
         await tmp_filter_queryset.delete()
         # 删除redis中的用户权限
-        await batch_delete_redis_permissions([tmp_user_username + '_user' for tmp_user_username in tmp_users_username],
-                                             app)
+        await permission_curd.batch_delete_redis_permissions(
+            [tmp_user_username + '_user' for tmp_user_username in tmp_users_username],
+            app)
         return delete_count
     else:
-        raise UserNotFindException('用户不存在')
+        raise UserNotFindException('该用户不存在')
 
 
 # 改
 @atomic()
-async def modify_user(user_modify_data: UserModify):
-    """修改用户(包含用户的用户组、权限等)"""
+async def modify_user(user_modify_data: UserModify, app):
+    """修改用户(包含用户的用户组、密码、权限等)"""
     update_data = user_modify_data.dict(exclude_none=True)
-    await get_user(user_id=update_data['user_id'])
+    # 获取用户数据库对象
+    user = await get_user(user_id=update_data['user_id'])
+    if user is None:
+        raise UserNotFindException('该用户不存在')
 
+    # 如果有传入符合要求的新密码,则对当前用户的密码进行修改
+    update_data_psw = update_data.get('password')
+    if update_data_psw:
+        user.password = update_data_psw
+        await user.save()
+
+    # 更新用户所属的用户组(先清空再重新添加)
+    await UserGroupRel.filter(user=user).delete()
+    await add_user_groups(update_data['groups'], user)
+
+    # 更新用户所拥有的权限(先清空再重新添加,最后更新redis中的权限数据)
+    await UserPermissionRel.filter(user=user).delete()
+    await permission_curd.add_user_permissions(update_data['permissions'], user)
+    await permission_curd.get_user_permissions(user, app, update_redis=True)
+    return True
 
 
 @atomic()
@@ -117,8 +136,9 @@ async def modify_myself(current_user: User, myself_modify_data: MyselfModify):
     """
     update_data = myself_modify_data.dict(exclude_none=True)
     # 如果有传入符合要求的新密码,则对当前用户的密码进行修改
-    if update_data:
-        current_user.password = myself_modify_data.password
+    update_data_psw = update_data.get('password')
+    if update_data_psw:
+        current_user.password = update_data_psw
         await current_user.save()
         return True
     return False

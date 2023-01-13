@@ -1,12 +1,11 @@
-
 from typing import Dict
 from fastapi import Depends, HTTPException, status, Query
 from tortoise.exceptions import IntegrityError
 from auth.dependencies.general import general_permission_verify_depends, general_paging_depends
 from auth.schemas.group import GroupCreate, GroupDelete, GroupModify, GroupInfoResponse
 from auth.curd import group as auth_group_curd
+from auth.curd import permission as auth_permission_curd
 from auth.utils.verify_user_permissions import VerifyUserPermissions
-
 
 
 # 用户组
@@ -45,7 +44,8 @@ async def modify_group_depends(*, general_permission_verify=Depends(general_perm
                                group_modify_data: GroupModify):
     """修改用户组的依赖项"""
     request, current_user = general_permission_verify
-    dsasd
+    group_modify_res = await auth_group_curd.modify_group(group_modify_data, request.app)
+    return group_modify_res
 
 
 # 查
@@ -59,7 +59,7 @@ async def get_group_info_depends(*, general_permission_verify=Depends(general_pe
     if appoint_group is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="未找到该用户组")
     # 获取指定用户组所拥有的权限
-    group_permissions = await auth_group_curd.get_group_permissions(group=appoint_group, app=request.app)
+    group_permissions = await auth_permission_curd.get_group_permissions(group=appoint_group, app=request.app)
     return GroupInfoResponse(id=appoint_group.id, name=appoint_group.name,
                              description=appoint_group.description,
                              create_datetime=appoint_group.create_datetime,
@@ -76,4 +76,3 @@ async def get_group_range_depends(*, general_permission_verify=Depends(general_p
     limit = paging_data['limit']
     group_range = await auth_group_curd.get_group_range(page=page, limit=limit)
     return group_range
-

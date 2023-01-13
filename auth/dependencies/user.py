@@ -34,7 +34,6 @@ async def delete_users_depends(*, general_permission_verify=Depends(general_perm
     """删除用户(单个或多个)依赖项"""
     request, current_user = general_permission_verify
     try:
-        print(current_user.id)
         if current_user.id in user_delete_data.users_id:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="无法删除当前登录用户!")
         users_delete_res = await auth_user_curd.delete_users(users_id=user_delete_data.users_id, app=request.app)
@@ -54,7 +53,7 @@ async def modify_myself_depends(*, general_permission_verify=Depends(general_per
         1.目前只能修改密码
     """
     request, current_user = general_permission_verify
-    modify_myself_res = await auth_user_curd.modify_myself(current_user=current_user,myself_modify_data=myself_modify_data)
+    modify_myself_res = await auth_user_curd.modify_myself(current_user=current_user, myself_modify_data=myself_modify_data)
     return modify_myself_res
 
 
@@ -63,7 +62,7 @@ async def modify_user_depends(*, general_permission_verify=Depends(general_permi
                               user_modify_data: UserModify):
     """修改用户的依赖项"""
     request, current_user = general_permission_verify
-    modify_user_res = await auth_user_curd.modify_user(user_modify_data)
+    modify_user_res = await auth_user_curd.modify_user(user_modify_data, request.app)
     return modify_user_res
 
 
@@ -106,6 +105,5 @@ async def get_user_range_depends(*, general_permission_verify=Depends(general_pe
     page = paging_data['page']
     limit = paging_data['limit']
     users_count, user_range = await auth_user_curd.get_user_range(page=page, limit=limit)
-    print(users_count, user_range)
     return UsersResponse(total_count=users_count, result=user_range)
 

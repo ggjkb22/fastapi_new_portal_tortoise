@@ -2,10 +2,10 @@
 from typing import Optional, Set
 from tortoise.transactions import atomic
 from tortoise.expressions import Q
-from auth.models import Group, User, UserGroupRel
+from auth.models import Group, User, UserGroupRel, GroupPermissionRel
 from auth.schemas.user import MyselfGroupsResponse
 from auth.schemas.group import GroupCreate, GroupModify
-from auth.curd.permission import add_group_permissions, batch_delete_redis_permissions
+from auth.curd import permission as permission_curd
 
 
 # 用户组
@@ -71,7 +71,7 @@ async def create_group(group_create_data: GroupCreate) -> Group:
         raise GroupExistException("该用户组已存在")
     group = await Group.create(name=group_create_data.name, description=group_create_data.description)
     # 添加用户组的权限
-    await add_group_permissions(group_create_data.permissions, group)
+    await permission_curd.add_group_permissions(group_create_data.permissions, group)
     return group
 
 
@@ -89,7 +89,7 @@ async def delete_groups(groups_id: Set[int], app):
         delete_count = len(tmp_groups_name)
         # 删除用户组
         await tmp_filter_queryset.delete()
-        await batch_delete_redis_permissions([tmp_group_name + '_group' for tmp_group_name in tmp_groups_name], app)
+        await permission_curd.batch_delete_redis_permissions([tmp_group_name + '_group' for tmp_group_name in tmp_groups_name], app)
         return delete_count
     else:
         raise GroupNotFindException('用户组不存在')
@@ -97,6 +97,22 @@ async def delete_groups(groups_id: Set[int], app):
 
 # 改
 @atomic()
-async def modify_group(group_modify_data: GroupModify):
+async def modify_group(group_modify_data: GroupModify, app):
     """修改用户组"""
-    asd
+    # 获取用户组数据库对象
+    group = await get_group(group_id=group_modify_data.group_id)
+    if group is None:
+        raise GroupNotFindException('该用户组不存在')
+
+    # 修改用户组的名称、描述
+    group.name = group_modify_data.name
+    group.description = group_modify_data.description
+    await group.save()
+
+    # 更新用户组所拥有的权限(先清空再重新添加,最后更新redis中的权限数据)
+    await GroupPermissionRel.filter(group=group).delete()
+    await permission_curd.add_group_permissions(group_modify_data.permissions, group)
+    await permission_curd.get_group_permissions(group, app, update_redis=True)
+    return True
+
+

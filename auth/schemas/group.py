@@ -4,7 +4,6 @@ from pydantic import BaseModel, Field, validator, conint
 from auth.models import PermissionLevel
 
 
-
 # 用户组数据模型
 class GroupBase(BaseModel):
     """
@@ -67,7 +66,6 @@ class GroupDelete(BaseModel):
     groups_id: Set[conint(ge=2)]
 
 
-class GroupModify(GroupDelete, GroupCreate):
+class GroupModify(GroupCreate):
     """用于修改用户组的数据模型"""
-    pass
-
+    group_id: conint(ge=2)
