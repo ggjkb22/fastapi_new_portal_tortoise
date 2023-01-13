@@ -96,3 +96,14 @@ class UserModify(BaseModel):
         if not len(values) == len(values_set):
             raise ValueError('上传权限ID有误,存在相同的权限')
         return values
+
+
+class GroupUserResponse(UserBase):
+    """用户组下的用户的数据模型"""
+    join_group_datetime: datetime
+
+
+class GroupUsersResponse(BaseModel):
+    """用户组下的所有用户的数据模型"""
+    total_count: int
+    group_users: List[GroupUserResponse]

@@ -1,7 +1,7 @@
 from typing import List
 from fastapi import Depends, APIRouter
-from auth.schemas.user import UserResponse, MyselfResponse, UsersResponse
 from auth.models import User, Group
+from auth.schemas.user import UserResponse, MyselfResponse, UsersResponse, GroupUsersResponse
 from auth.schemas.group import GroupResponse, GroupInfoResponse
 from auth.schemas.permission import GroupPermissionResponse, UserPermissionResponse
 from auth.schemas.login import TokenResponse
@@ -11,7 +11,6 @@ from auth.dependencies.group import create_group_depends, delete_groups_depends,
     get_group_info_depends, get_group_range_depends
 from auth.dependencies.permission import get_group_permission_depends, get_user_permission_depends
 from auth.dependencies.login import user_login
-
 
 auth_router = APIRouter()
 
@@ -90,6 +89,12 @@ async def modify_group_route(modified_group_res: Group = Depends(modify_group_de
 async def get_user_info_route(group_info: User = Depends(get_group_info_depends)):
     """查看指定用户组信息"""
     return group_info
+
+
+@auth_router.get('/get-group-users/', summary='查看指定用户组下的所有用户信息', response_model=GroupUsersResponse)
+async def get_group_users_route(group_users: GroupUsersResponse = Depends(get_group_info_depends)):
+    """查看指定用户组下的所有用户信息"""
+    return group_users
 
 
 @auth_router.get('/get-groups/', summary='查看完整用户组列表', response_model=List[GroupResponse])

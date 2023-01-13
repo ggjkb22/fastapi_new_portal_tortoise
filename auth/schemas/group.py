@@ -69,3 +69,6 @@ class GroupDelete(BaseModel):
 class GroupModify(GroupCreate):
     """用于修改用户组的数据模型"""
     group_id: conint(ge=2)
+
+
+

@@ -3,6 +3,7 @@ from fastapi import Depends, HTTPException, status, Query
 from tortoise.exceptions import IntegrityError
 from auth.dependencies.general import general_permission_verify_depends, general_paging_depends
 from auth.schemas.group import GroupCreate, GroupDelete, GroupModify, GroupInfoResponse
+from auth.curd import user as auth_user_curd
 from auth.curd import group as auth_group_curd
 from auth.curd import permission as auth_permission_curd
 from auth.utils.verify_user_permissions import VerifyUserPermissions
@@ -65,6 +66,19 @@ async def get_group_info_depends(*, general_permission_verify=Depends(general_pe
                              create_datetime=appoint_group.create_datetime,
                              modify_datetime=appoint_group.modify_datetime,
                              permissions=group_permissions)
+
+
+@VerifyUserPermissions({'all_site_permission': 8})
+async def get_group_info_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                 group_id: int = Query(..., ge=1, title='用户组ID')):
+    """查看指定用户组下的所有用户信息的依赖项"""
+    request, current_user = general_permission_verify
+    # 获取Group对象
+    appoint_group = await auth_group_curd.get_group(group_id=group_id)
+    if appoint_group is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="未找到该用户组")
+    group_users = await auth_user_curd.get_group_users(appoint_group)
+    return group_users
 
 
 @VerifyUserPermissions({'all_site_permission': 8})

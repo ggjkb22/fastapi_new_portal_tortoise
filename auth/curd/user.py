@@ -4,7 +4,7 @@ from tortoise.transactions import atomic
 from tortoise.expressions import Q
 from tortoise.functions import Count
 from auth.models import Group, User, UserGroupRel, UserPermissionRel
-from auth.schemas.user import UserCreate, UserModify, MyselfModify
+from auth.schemas.user import UserCreate, UserModify, MyselfModify, GroupUserResponse, GroupUsersResponse
 from auth.curd import permission as permission_curd
 
 
@@ -45,8 +45,19 @@ async def get_user_range(page: int, limit: int):
 async def get_group_users(group: Group) -> Tuple[User, datetime]:
     """获取单个用户组下的所有用户"""
     group_users_rels = await UserGroupRel.filter(group=group).all()
-    group_users = ((await group_users_rel.user.first(), group_users_rel.join_datetime) for group_users_rel in
-                   group_users_rels)
+    group_users = []
+    for group_users_rel in group_users_rels:
+        user = await group_users_rel.user.first()
+        group_user_obj = {
+            'username': user.username,
+            'description': user.description,
+            'is_disable': user.is_disable,
+            'join_group_datetime': group_users_rel.join_datetime
+        }
+        group_user = GroupUserResponse.parse_obj(group_user_obj)
+        group_users.append(group_user)
+    group_users = list(group_users)
+    group_users = GroupUsersResponse(total_count=len(group_users), group_users=group_users)
     return group_users
 
 
