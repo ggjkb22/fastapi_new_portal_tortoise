@@ -1,16 +1,18 @@
 # 数据模型
 
 from datetime import datetime
-from pydantic import BaseModel, Field, constr, validator
 from typing import Optional
+from pydantic import BaseModel, Field, constr, validator, conint
+from app.settings import get_settings
 
+settings = get_settings()
 
 class SiteBase(BaseModel):
     """站点数据模型基类"""
-    name: constr(max_length=100, min_length=1)
-    prefix_path: constr(max_length=100, min_length=1)
-    reception_logo: Optional[constr(max_length=200, min_length=1)] = None
-    backstage_logo: Optional[constr(max_length=200, min_length=1)] = None
+    name: constr(max_length=80, min_length=1)
+    prefix_path: str = Field(default=..., max_length=80, min_length=1, regex='^[A-Za-z0-9\-]+$')
+    reception_logo: Optional[str] = Field(default=None, max_length=200, min_length=1, regex=f'^/{settings.MEDIA_BASE_FOLDER_NAME}/images/')
+    backstage_logo: Optional[str] = Field(default=None, max_length=200, min_length=1, regex=f'^/{settings.MEDIA_BASE_FOLDER_NAME}/files/')
     recycled_delete_days: int = Field(default=30, le=180, gt=0)
 
     class Config:
@@ -36,3 +38,13 @@ class SiteResponse(SiteBase):
     id: int
     create_datetime: datetime
     modify_datetime: datetime
+
+
+class SiteDelte(BaseModel):
+    """删除站点请求体"""
+    subsite_id: conint(ge=1)
+
+
+class SiteModify(SiteBase):
+    """修改站点请求体"""
+    subsite_id: conint(ge=1)

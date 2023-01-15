@@ -5,9 +5,9 @@ from typing import Dict, Optional
 from fastapi import Depends, HTTPException, status, UploadFile, File, Form, BackgroundTasks
 from app.settings import get_settings
 from auth.dependencies.general import general_permission_verify_depends
-from . import curd
-from .schemas import AttachmentImageCreate, AttachmentFileCreate, UploadError
-from .utils import GenerateAttachmentDatePath, async_save_file
+from attachment import curd
+from attachment.schemas import AttachmentImageCreate, AttachmentFileCreate, UploadError
+from attachment.utils import GenerateAttachmentDatePath, async_save_file
 
 
 # 图片上传

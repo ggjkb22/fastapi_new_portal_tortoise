@@ -122,11 +122,13 @@ async def modify_user(user_modify_data: UserModify, app):
     if user is None:
         raise UserNotFindException('该用户不存在')
 
+    # 更新用户备注与密码
+    user.description = user_modify_data.get('description')
     # 如果有传入符合要求的新密码,则对当前用户的密码进行修改
     update_data_psw = update_data.get('password')
     if update_data_psw:
         user.password = update_data_psw
-        await user.save()
+    await user.save()
 
     # 更新用户所属的用户组(先清空再重新添加)
     await UserGroupRel.filter(user=user).delete()

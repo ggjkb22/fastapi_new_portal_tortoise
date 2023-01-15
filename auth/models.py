@@ -130,8 +130,8 @@ class Permission(AbstractPKModel, MixinTimeFiled):
         3.与User多对多
         4.User继承Group的Permission(后期要统一放进缓存)
     """
-    code_name = fields.CharField(max_length=50, unique=True, null=False, description='权限代码')
-    name = fields.CharField(max_length=50, unique=True, null=False, description='权限名称')
+    code_name = fields.CharField(max_length=100, unique=True, null=False, description='权限代码')
+    name = fields.CharField(max_length=100, unique=True, null=False, description='权限名称')
     description = fields.CharField(max_length=300, null=True, description='备注')
     site: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField("models.Site", related_name='permissions',
                                                                      null=True, on_delete=fields.CASCADE,

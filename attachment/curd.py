@@ -3,8 +3,8 @@ from typing import Optional
 from tortoise.expressions import Q, F
 from tortoise.transactions import atomic
 from auth.models import User
-from .models import AttachmentFile, AttachmentImage
-from .schemas import AttachmentFileCreate, AttachmentImageCreate
+from attachment.models import AttachmentFile, AttachmentImage
+from attachment.schemas import AttachmentFileCreate, AttachmentImageCreate
 
 
 # curd 逻辑功能封装

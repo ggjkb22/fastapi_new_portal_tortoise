@@ -1,7 +1,8 @@
 from typing import Dict, List
 from tortoise.transactions import atomic
-from tortoise.expressions import Q
+from tortoise.expressions import Q, F
 from auth.models import Permission, Group, User, GroupPermissionRel, UserGroupRel, UserPermissionRel
+from subsite.models import Site
 
 
 # 权限
@@ -83,20 +84,6 @@ class PermissionsRedis:
         return True
 
 
-# 批量删除redis中的权限
-async def batch_delete_redis_permissions(names, app):
-    """批量删除redis中的权限"""
-    for name in names:
-        tmp_data_redis = PermissionsRedis(app=app, permission_source_name=name)
-        await tmp_data_redis.clear()
-
-
-async def get_all_permissions() -> List[Permission]:
-    """获取所有权限"""
-    all_permissions = await Permission.all()
-    return all_permissions
-
-
 async def get_group_permissions(group: Group, app, update_redis=False):
     """获取用户组的权限"""
     # 先检查redis中有没有权限数据,如果有则直接读取,没有则对sql进行操作来读取
@@ -172,6 +159,18 @@ async def get_user_permissions(user: User, app, update_redis=False):
     return user_permissions
 
 
+async def get_all_permissions() -> List[Permission]:
+    """获取所有权限"""
+    all_permissions = await Permission.all()
+    return all_permissions
+
+
+async def get_subsite_permissions(subsite: Site):
+    """获取与子站相关的权限"""
+    subsite_permissions = await Permission.filter(site=subsite).all()
+    return subsite_permissions
+
+
 # 增
 @atomic()
 async def add_group_permissions(group_permissions, group: Group):
@@ -201,11 +200,18 @@ async def add_user_permissions(user_permissions, user: User):
 
 
 # 删
+# 批量删除redis中的权限
+async def batch_delete_redis_permissions(names, app):
+    """批量删除redis中的权限"""
+    for name in names:
+        tmp_data_redis = PermissionsRedis(app=app, permission_source_name=name)
+        await tmp_data_redis.clear()
+
+
 @atomic()
 async def clear_user_permission(user: User):
     """清空用户的权限"""
     clear_res = await UserPermissionRel.filter(user=user).delete()
-    print(clear_res)
     return clear_res
 
 
@@ -213,5 +219,23 @@ async def clear_user_permission(user: User):
 async def clear_group_permission(group: Group):
     """清空用户组的权限"""
     clear_res = await UserPermissionRel.filter(group=group).delete()
-    print(clear_res)
     return clear_res
+
+
+# 改
+@atomic()
+async def batch_modify_permissions_subsite_prefix_path(subsite: Site, original_prefix_path, original_subsite_name):
+    """
+    批量修改子站相关的权限名称
+        1.在子站的路由前缀名称或站名改变后调用(因为权限的名称和codename有部分是用它们来命名的)
+    """
+    now_subsite_name = subsite.name
+    now_subsite_prefix_path = subsite.prefix_path
+    # 更新操作
+    subsite_permissions = await Permission.filter(site=subsite).all()
+    for subsite_permission in subsite_permissions:
+        subsite_permission.code_name = subsite_permission.code_name.replace(original_prefix_path, now_subsite_prefix_path, 1)
+        subsite_permission.name = subsite_permission.name.replace(original_subsite_name, now_subsite_name, 1)
+    await Permission.bulk_update(subsite_permissions, fields=['code_name', 'name'])
+
+    
