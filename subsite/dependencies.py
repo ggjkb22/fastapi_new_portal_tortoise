@@ -47,3 +47,6 @@ async def modify_subsite_depends(*, general_permission_verify=Depends(general_pe
     except subsite_curd.SubSiteNotFindException as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     return subsite_modify_res
+
+
+# 查

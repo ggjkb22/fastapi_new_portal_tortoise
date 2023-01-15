@@ -26,5 +26,26 @@ async def delete_subsite_route(delete_subsite_res = Depends(delete_subsite_depen
 # 改
 @subsite_router.put('/modify-subsite/', summary='修改子站信息')
 async def modify_subsite_route(modify_subsite_res = Depends(modify_subsite_depends)):
-    """修改子站信息"""
+    """
+    修改子站信息
+        1.只有拥有对应子站的"子站超级管理员"(权限等级8)才能进行该操作
+    """
     return modify_subsite_res
+
+
+@subsite_router.get('/get-subsite-info/', summary='查看单个子站信息')
+async def get_subsite_info_route(subsite_info_res = Depends(modify_subsite_depends)):
+    """
+    查看单个子站信息
+        1.只有拥有对应子站的"子站超级管理员"(权限等级8)才能进行该操作
+    """
+    return subsite_info_res
+
+
+@subsite_router.get('/get-subsites/', summary='查看完整子站列表')
+async def get_subsites_route(subsites_res = Depends(modify_subsite_depends)):
+    """
+    查看完整子站列表
+        1.只会返回当前登录用户有权限访问的子站列表
+    """
+    return subsites_res
