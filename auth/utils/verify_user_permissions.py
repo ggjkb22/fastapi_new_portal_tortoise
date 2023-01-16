@@ -52,14 +52,16 @@ class VerifyUserPermissions:
             self.request, self.current_user = self.this_request_kwargs['general_permission_verify']
             # 获取当前用户的权限
             self.user_permissions = await get_user_permissions(self.current_user, self.request.app)
+            # 删除当前用户权限中用于redis标记的字段
+            if '__permissions_len' in self.user_permissions:
+                del self.user_permissions['__permissions_len']
             # 更新本次请求所需权限(self.need_permissions)将动态的所需权限整合进去
             # 根据 subsite_permission 动态更新权限
             await self._update_need_permissions_according_subsite()
             # 根据 topic_permission 动态更新权限
             await self._update_need_permissions_according_topic()
-
             # 验证用户权限
-            self._check_need_permissions()
+            self.check_success = self._check_need_permissions()
             # 如果权限不足,则返回权限不足的响应
             if not self.check_success:
                 raise not_enough_permission_error
@@ -84,52 +86,56 @@ class VerifyUserPermissions:
             # 通过 subsite.prefix_path 按照指定规则生成权限的 code_name
             subsite_permissions = {f'{subsite.prefix_path}_permission': self.subsite_permission_level}
             # 更新所需权限
-            self.user_permissions = permission_dict_mix(self.user_permissions, subsite_permissions)
+            self.need_permissions = permission_dict_mix(self.user_permissions, subsite_permissions)
 
     async def _update_need_permissions_according_topic(self):
-        """根据 topic_permission 动态更新权限"""
+        """根据 topic_permission 动态更新权限(待完善)"""
         pass
 
+    def _get_need_permissions_superset_dict(self):
+        """
+        转化 self.need_permissions,将其键转化为其权限超集的元组
+            1.(eg:{('all_site_permission','site_permission','site_topic_permission'):8})
+        """
+        superset_dict = dict()
+        for need_permission, need_permission_level in self.need_permissions.items():
+            if need_permission == 'all_site_permission':
+                # 如果是需要 all_site_permission 权限,则超集为自身 
+                permission_superset = ('all_site_permission',)
+            elif need_permission.count('_') == 1:
+                # 如果只有一个_,说明是需要子站权限,超集为 all_site_permission 和自身
+                permission_superset = ('all_site_permission', need_permission)
+            elif need_permission.count('_') == 2:
+                # 如果有两个_,说明是需要子站栏目权限,超集为 all_site_permission、其所属子站权限和自身
+                belong_to_site_permission = need_permission.split('_')
+                belong_to_site_permission = f"{belong_to_site_permission[0]}_{belong_to_site_permission[2]}"
+                permission_superset = ('all_site_permission', belong_to_site_permission, need_permission)
+            superset_dict[permission_superset] = need_permission_level
+        self.need_permissions_superset_dict = superset_dict
+            
     def _check_need_permissions(self):
-        """验证当前用户权限是否符合 need_permissions 的要求"""
-        # 如果有用户有 all_site_permission 权限,则只要将 all_site_permission 的等级与所需权限need_permissions中的等级比较
-        user_all_site_permission = self.user_permissions.get('all_site_permission')
-
-        for need_permission_name, need_permission_level in self.need_permissions.items():
-            if user_all_site_permission:
-
-            current_user_permission_level = self.user_permissions.get(need_permission_name)
-            if current_user_permission_level is None or int(current_user_permission_level) < int(
-                    need_permission_level):
-
-    def _check_for_all_site_permission(self):
         """
-        验证当前用户的all_site_permission权限是否符合 need_permissions 的要求
-            1. 如果有用户有 all_site_permission 权限,则只要将 all_site_permission 的等级与所需权限need_permissions中的等级比较
-            2. 如果all_site_permission 小于 need_permissions 中的任一权限,则返回False
+        验证当前用户权限是否符合 need_permissions 的要求
+            1.先转化 self.need_permissions,将其键转化为其权限超集的元组
+            2.将当前用户权限与权限超集进行比对,当前用户存在权限超集中的任意一个权限且权限等级大于等于要求的权限等级即通过当次验证
+            3.如果check_result_res(验证结果字典) 的values全为True, 则所有验证都通过
         """
-        user_all_site_permission = self.user_permissions.get('all_site_permission')
-        if user_all_site_permission:
-            for _, need_permission_level in self.need_permissions.items():
-                # 如果当前用户的 all_site_permission 权限小于任一所需权限,
-                if int(user_all_site_permission) < int(need_permission_level):
-                    return False
-            return True
-        return False
-
-    def _check_for_other_permissions(self):
-        """
-        依次对照所需权限及其等级
-        """
-        for need_permission_name, need_permission_level in self.need_permissions.items():
-            current_user_permission_level = self.user_permissions.get(need_permission_name)
-            if current_user_permission_level is None or int(current_user_permission_level) < int(
-                    need_permission_level):
-                return False
-        # for need_permission_name, need_permission_level in self.need_permissions.items():
-        #     current_user_permission_level = self.user_permissions.get(need_permission_name)
-        #     if current_user_permission_level is None or int(current_user_permission_level) < int(
-        #             need_permission_level):
-        #         raise self.not_enough_permission_error
-
-
+        # 先转化 self.need_permissions,将其键转化为其权限超集的元组
+        self._get_need_permissions_superset_dict()
+        # 将当前用户权限与权限超集进行比对
+        # 创建一个验证结果字典(这个字典最后全为True才表示通过验证)
+        check_result_res = dict()
+        for permission_superset, need_permission_level in self.need_permissions_superset_dict.items():
+            check_result_res[permission_superset] = False
+            for permission_name in permission_superset:
+                # 当前用户存在权限超集中的任意一个权限且权限等级大于等于要求的权限等级即通过当次验证
+                user_permission_level = self.user_permissions.get(permission_name)
+                if (not user_permission_level is None) and (user_permission_level >= need_permission_level):
+                    # 通过验证则修改check_result_res并退出本次超集验证的循环
+                    check_result_res[permission_superset] = True
+                    break
+        if False in check_result_res:
+            # 如果 check_result_res 的values中存在False(即存在验证不通过的项目)
+            return False
+        # 如果check_result_res 的values全为True, 则所有验证都通过
+        return True
