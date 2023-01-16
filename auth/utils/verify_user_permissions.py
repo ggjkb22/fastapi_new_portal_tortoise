@@ -59,7 +59,7 @@ class VerifyUserPermissions:
             await self._update_need_permissions_according_topic()
 
             # 验证用户权限
-            await self._check_need_permissions()
+            self._check_need_permissions()
             # 如果权限不足,则返回权限不足的响应
             if not self.check_success:
                 raise not_enough_permission_error
@@ -90,14 +90,17 @@ class VerifyUserPermissions:
         """根据 topic_permission 动态更新权限"""
         pass
 
-    async def _check_need_permissions(self):
+    def _check_need_permissions(self):
         """验证当前用户权限是否符合 need_permissions 的要求"""
         # 如果有用户有 all_site_permission 权限,则只要将 all_site_permission 的等级与所需权限need_permissions中的等级比较
-        all_site_permission_access = self._check_for_all_site_permission()
-        # 否则需要依次对照所需权限及其等级
-        other_site_permission_access = self._check_for_other_permissions()
-        if all_site_permission_access or other_site_permission_access:
-            self.check_success = True
+        user_all_site_permission = self.user_permissions.get('all_site_permission')
+
+        for need_permission_name, need_permission_level in self.need_permissions.items():
+            if user_all_site_permission:
+
+            current_user_permission_level = self.user_permissions.get(need_permission_name)
+            if current_user_permission_level is None or int(current_user_permission_level) < int(
+                    need_permission_level):
 
     def _check_for_all_site_permission(self):
         """
