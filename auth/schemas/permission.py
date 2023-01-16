@@ -2,7 +2,6 @@ from typing import Optional, Dict
 from pydantic import BaseModel, Field
 
 
-
 # 权限数据模型
 class PermissionBase(BaseModel):
     """权限数据模型基类"""

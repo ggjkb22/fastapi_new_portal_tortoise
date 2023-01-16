@@ -25,7 +25,7 @@ class PermissionDict(dict):
                 super().__setitem__(key, value)
 
 
-def permission_dict_mix(*permission_dict_list) -> PermissionDict:
+def permission_dict_mix(*permission_dict_list, permission_check=False) -> PermissionDict:
     """
     混合各个字典
         1.输出一个PermissionDict,表示最高权限字典对象
@@ -36,8 +36,9 @@ def permission_dict_mix(*permission_dict_list) -> PermissionDict:
         for k, v in permission_dict.items():
             if k != '__permissions_len':
                 tem_permission_dict[k] = v
-    # 插入融合后的权限字典长度,用于后面aioredis.hgetall方法能够区分出"有已存入的权限数据且为无任何权限"和"没有已存入的权限数据"这两种情况
-    tem_permission_dict['__permissions_len'] = len(tem_permission_dict)
+    if not permission_check:
+        # 插入融合后的权限字典长度,用于后面aioredis.hgetall方法能够区分出"有已存入的权限数据且为无任何权限"和"没有已存入的权限数据"这两种情况
+        tem_permission_dict['__permissions_len'] = len(tem_permission_dict)
     return tem_permission_dict
 
 

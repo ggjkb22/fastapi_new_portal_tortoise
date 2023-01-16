@@ -7,12 +7,15 @@ from app.settings import get_settings
 
 settings = get_settings()
 
+
 class SiteBase(BaseModel):
     """站点数据模型基类"""
     name: constr(max_length=80, min_length=1)
     prefix_path: str = Field(default=..., max_length=80, min_length=1, regex='^[A-Za-z0-9\-]+$')
-    reception_logo: Optional[str] = Field(default=None, max_length=200, min_length=1, regex=f'^/{settings.MEDIA_BASE_FOLDER_NAME}/images/')
-    backstage_logo: Optional[str] = Field(default=None, max_length=200, min_length=1, regex=f'^/{settings.MEDIA_BASE_FOLDER_NAME}/files/')
+    reception_logo: Optional[str] = Field(default=None, max_length=200, min_length=1,
+                                          regex=f'^/{settings.MEDIA_BASE_FOLDER_NAME}/images/')
+    backstage_logo: Optional[str] = Field(default=None, max_length=200, min_length=1,
+                                          regex=f'^/{settings.MEDIA_BASE_FOLDER_NAME}/files/')
     recycled_delete_days: int = Field(default=30, le=180, gt=0)
 
     class Config:

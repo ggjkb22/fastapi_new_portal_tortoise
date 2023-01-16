@@ -77,12 +77,12 @@ async def modify_subsite(subsite_modify_data: SiteModify, redis):
     original_subsite_prefix_path = subsite.prefix_path
     original_subsite_name = subsite.name
     # 修改站点信息
-    subsite_modify_dict = subsite_modify_data.dict(exclude={'subsite_id',})
+    subsite_modify_dict = subsite_modify_data.dict(exclude={'subsite_id', })
     subsite.update_from_dict(subsite_modify_dict)
     await subsite.save()
-    new_subsite_prefix_path  = subsite_modify_dict.get('prefix_path')
     # 修改站点相关的权限名称
-    await permission_curd.batch_modify_permissions_subsite_prefix_path(subsite, original_subsite_prefix_path, original_subsite_name)
+    await permission_curd.batch_modify_permissions_subsite_prefix_path(subsite, original_subsite_prefix_path,
+                                                                       original_subsite_name)
     # 图方便,直接把权限的缓存全清了
     await redis.flushdb()
     return True

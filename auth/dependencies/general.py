@@ -1,12 +1,11 @@
-
 from typing import Optional
 from fastapi import Request, Depends, Query
 from app.settings import get_settings
 from auth.models import User
 from auth.dependencies.login import get_current_user
 
-
 settings = get_settings()
+
 
 # 通用
 def general_permission_verify_depends(*, request: Request, current_user: User = Depends(get_current_user)):
@@ -27,4 +26,3 @@ def general_paging_depends(*, page: Optional[int] = Query(default=1, ge=1, title
         'limit': limit,
     }
     return paging_data
-

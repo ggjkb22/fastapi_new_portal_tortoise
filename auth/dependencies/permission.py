@@ -11,7 +11,7 @@ from auth.utils.verify_user_permissions import VerifyUserPermissions
 
 
 # 权限
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def get_group_permission_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                        group_select_data: GroupSelect):
     """获取单个用户组的权限的依赖项"""
@@ -27,7 +27,7 @@ async def get_group_permission_depends(*, general_permission_verify=Depends(gene
         return GroupPermissionResponse(group_name=group.name, group_permissions=group_permissions)
 
 
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def get_user_permission_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                       user_select_data: UserSelect):
     """获取单个用户的权限的依赖项"""

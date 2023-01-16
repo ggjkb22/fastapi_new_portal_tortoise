@@ -11,7 +11,7 @@ from auth.utils.verify_user_permissions import VerifyUserPermissions
 
 # 用户组
 # 增
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def create_group_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                group_create_data: GroupCreate):
     """创建用户组依赖项"""
@@ -24,7 +24,7 @@ async def create_group_depends(*, general_permission_verify=Depends(general_perm
 
 
 # 删
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def delete_groups_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                 group_delete_data: GroupDelete):
     """删除用户组(单个或多个)依赖项"""
@@ -40,7 +40,7 @@ async def delete_groups_depends(*, general_permission_verify=Depends(general_per
 
 
 # 改
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def modify_group_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                group_modify_data: GroupModify):
     """修改用户组的依赖项"""
@@ -50,7 +50,7 @@ async def modify_group_depends(*, general_permission_verify=Depends(general_perm
 
 
 # 查
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def get_group_info_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                  group_id: int = Query(..., ge=1, title='用户组ID')):
     """获取指定用户组的相关信息的依赖项"""
@@ -68,7 +68,7 @@ async def get_group_info_depends(*, general_permission_verify=Depends(general_pe
                              permissions=group_permissions)
 
 
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def get_group_info_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                  group_id: int = Query(..., ge=1, title='用户组ID')):
     """查看指定用户组下的所有用户信息的依赖项"""
@@ -81,7 +81,7 @@ async def get_group_info_depends(*, general_permission_verify=Depends(general_pe
     return group_users
 
 
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def get_group_range_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                   paging_data: Dict = Depends(general_paging_depends)):
     """获取用户组列表"""

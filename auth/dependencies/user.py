@@ -12,7 +12,7 @@ from auth.utils.verify_user_permissions import VerifyUserPermissions
 
 # 用户
 # 增
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def create_user_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                               user_create_data: UserCreate):
     """
@@ -28,7 +28,7 @@ async def create_user_depends(*, general_permission_verify=Depends(general_permi
 
 
 # 删
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def delete_users_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                user_delete_data: UserDelete):
     """删除用户(单个或多个)依赖项"""
@@ -57,7 +57,7 @@ async def modify_myself_depends(*, general_permission_verify=Depends(general_per
     return modify_myself_res
 
 
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def modify_user_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                               user_modify_data: UserModify):
     """修改用户的依赖项"""
@@ -79,7 +79,7 @@ async def get_myself_info_depends(*, general_permission_verify=Depends(general_p
                           groups=user_groups, permissions=user_permissions)
 
 
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def get_user_info_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                 user_id: int = Query(..., ge=1, title='用户ID')):
     """获取指定用户的相关信息的依赖项"""
@@ -97,7 +97,7 @@ async def get_user_info_depends(*, general_permission_verify=Depends(general_per
                           groups=user_groups, permissions=user_permissions)
 
 
-@VerifyUserPermissions({'all_site_permission': 8})
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def get_user_range_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                  paging_data: Dict = Depends(general_paging_depends)):
     """获取用户列表的依赖项"""
