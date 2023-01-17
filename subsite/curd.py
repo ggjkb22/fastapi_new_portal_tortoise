@@ -3,6 +3,7 @@
 from typing import Optional
 from tortoise.expressions import Q
 from tortoise.transactions import atomic
+from tortoise.functions import Count
 from subsite.models import Site
 from subsite.schemas import SiteCreate, SiteModify
 from auth.models import Permission, User
@@ -30,6 +31,43 @@ async def get_subsite(subsite_id: Optional[int] = None, subsite_prefix_path: Opt
         raise SubSiteNotFindException('未提供查询参数')
     db_query = await Site.get_or_none(Q(id=subsite_id) | Q(prefix_path=subsite_prefix_path) | Q(name=subsite_name))
     return db_query
+
+
+async def get_all_subsites(page: int, limit: int):
+    """获取完整的子站列表(分页)"""
+    offset_arg = (page - 1) * limit
+    sites_count = await Site.annotate(total_count=Count('id')).values_list('total_count', flat=True)
+    sites_count = sites_count[0]
+    if sites_count > 0:
+        site_range = await Site.all().offset(offset_arg).limit(limit)
+    else:
+        site_range = None
+    return sites_count, site_range
+
+
+async def get_current_user_subsites(*, page: int, limit: int, current_user: User, app):
+    """获取当前登录用户有权访问的完整子站列表(分页)"""
+    current_user_permissions = await permission_curd.get_user_permissions(user=current_user, app=app)
+    del current_user_permissions['__permissions_len']
+    user_all_site_permission = current_user_permissions.get('all_site_permission')
+    if (not user_all_site_permission is None) and (user_all_site_permission >= 1):
+        sites_count, site_range = await get_all_subsites(page, limit)
+    else:
+        offset_arg = (page - 1) * limit
+        current_user_permission_names = [f"Q(code_name='{current_user_permission_name}')" for current_user_permission_name in current_user_permissions.keys() if current_user_permission_name.count('_') == 1]
+        if current_user_permission_names:
+            current_user_permission_names_str = ' | '.join(current_user_permission_names)
+            tmp_permission_site = Permission.filter(eval(current_user_permission_names_str)).select_related('site').all()
+            sites_count = len(tmp_permission_site)
+            [ for site in tmp_permission_site]
+            tmp_filter = Site.filter(eval(current_user_permission_names_str))
+            sites_count = await tmp_filter.annotate(total_count=Count('id')).values_list('total_count', flat=True)
+            sites_count = sites_count[0]
+            site_range = await tmp_filter.all().offset(offset_arg).limit(limit)
+        else:
+            sites_count = 0
+            site_range = None
+    return sites_count, site_range
 
 
 # 增
@@ -74,6 +112,10 @@ async def modify_subsite(subsite_modify_data: SiteModify, redis):
     subsite: Site = await get_subsite(subsite_id=subsite_modify_data.subsite_id)
     if subsite is None:
         raise SubSiteNotFindException("该子站不存在")
+    elif await get_subsite(subsite_prefix_path=subsite_modify_data.prefix_path):
+        raise SubSiteExistException("该子站的路径前缀已存在")
+    elif await get_subsite(subsite_name=subsite_modify_data.name):
+        raise SubSiteExistException("该子站的名称已存在")
     original_subsite_prefix_path = subsite.prefix_path
     original_subsite_name = subsite.name
     # 修改站点信息

@@ -38,7 +38,7 @@ async def get_user_range(page: int, limit: int):
     offset_arg = (page - 1) * limit
     users_count = await User.annotate(total_count=Count('id')).values_list('total_count', flat=True)
     users_count = users_count[0]
-    user_range = await User.all().annotate().offset(offset_arg).limit(limit)
+    user_range = await User.all().offset(offset_arg).limit(limit)
     return users_count, user_range
 
 
@@ -121,9 +121,9 @@ async def modify_user(user_modify_data: UserModify, app):
     user = await get_user(user_id=update_data['user_id'])
     if user is None:
         raise UserNotFindException('该用户不存在')
-
     # 更新用户备注与密码
-    user.description = user_modify_data.get('description')
+    # 不管description是None还是str都直接更新进去
+    user.description = update_data.get('description')
     # 如果有传入符合要求的新密码,则对当前用户的密码进行修改
     update_data_psw = update_data.get('password')
     if update_data_psw:

@@ -1,7 +1,7 @@
 # 数据模型
 
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List
 from pydantic import BaseModel, Field, constr, validator, conint
 from app.settings import get_settings
 
@@ -43,7 +43,32 @@ class SiteResponse(SiteBase):
     modify_datetime: datetime
 
 
-class SiteDelte(BaseModel):
+class SitesOneResponse(SiteResponse):
+    creator:
+
+class SitesResponse(BaseModel):
+    """子站列表响应数据模型"""
+    total_count: int
+    result: Optional[List[SitesOneResponse]] = None
+
+
+class CurrentUserSiteResponse(BaseModel):
+    id: int
+    name: constr(max_length=80, min_length=1)
+    prefix_path: str = Field(default=..., max_length=80, min_length=1, regex='^[A-Za-z0-9\-]+$')
+    reception_logo: Optional[str] = Field(default=None, max_length=200, min_length=1,
+                                          regex=f'^/{settings.MEDIA_BASE_FOLDER_NAME}/images/')
+    backstage_logo: Optional[str] = Field(default=None, max_length=200, min_length=1,
+                                          regex=f'^/{settings.MEDIA_BASE_FOLDER_NAME}/files/')
+
+
+class CurrentUserSitesResponse(BaseModel):
+    """当前用户有权访问的子站列表响应数据模型"""
+    total_count: int
+    result: Optional[List[CurrentUserSiteResponse]] = None
+
+
+class SiteDelete(BaseModel):
     """删除站点请求体"""
     subsite_id: conint(ge=1)
 

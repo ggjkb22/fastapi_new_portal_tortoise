@@ -46,10 +46,14 @@ class VerifyUserPermissions:
     def __call__(self, func):
         @wraps(func)
         async def wrapper(*args, **kwargs):
-            not_enough_permission_error = HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='当前用户权限不足')
+
             # 这个请求的参数都在kwargs中, 将其赋值给一个实例属性, 用于给其他方法共享
             self.this_request_kwargs = kwargs
             self.request, self.current_user = self.this_request_kwargs['general_permission_verify']
+            # 如果用户被禁用,则直接返回用户被禁用的响应
+            if self.current_user.is_disable:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                    detail='当前用户已被禁用,需继续使用请联系管理员')
             # 获取当前用户的权限
             self.user_permissions = await get_user_permissions(self.current_user, self.request.app)
             # 删除当前用户权限中用于redis标记的字段
@@ -64,7 +68,7 @@ class VerifyUserPermissions:
             self.check_success = self._check_need_permissions()
             # 如果权限不足,则返回权限不足的响应
             if not self.check_success:
-                raise not_enough_permission_error
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='当前用户权限不足')
             tmp_func_res = await func(*args, **kwargs)
             return tmp_func_res
         return wrapper
@@ -112,7 +116,7 @@ class VerifyUserPermissions:
                 permission_superset = ('all_site_permission', belong_to_site_permission, need_permission)
             superset_dict[permission_superset] = need_permission_level
         self.need_permissions_superset_dict = superset_dict
-            
+
     def _check_need_permissions(self):
         """
         验证当前用户权限是否符合 need_permissions 的要求
@@ -134,7 +138,7 @@ class VerifyUserPermissions:
                     # 通过验证则修改check_result_res并退出本次超集验证的循环
                     check_result_res[permission_superset] = True
                     break
-        if False in check_result_res:
+        if False in check_result_res.values():
             # 如果 check_result_res 的values中存在False(即存在验证不通过的项目)
             return False
         # 如果check_result_res 的values全为True, 则所有验证都通过
