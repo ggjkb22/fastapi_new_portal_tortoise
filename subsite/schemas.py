@@ -43,13 +43,10 @@ class SiteResponse(SiteBase):
     modify_datetime: datetime
 
 
-class SitesOneResponse(SiteResponse):
-    creator:
-
 class SitesResponse(BaseModel):
     """子站列表响应数据模型"""
     total_count: int
-    result: Optional[List[SitesOneResponse]] = None
+    result: Optional[List[SiteResponse]] = None
 
 
 class CurrentUserSiteResponse(BaseModel):
