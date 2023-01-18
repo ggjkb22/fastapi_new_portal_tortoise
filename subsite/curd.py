@@ -27,10 +27,28 @@ class SubSiteExistException(Exception):
 async def get_subsite(subsite_id: Optional[int] = None, subsite_prefix_path: Optional[str] = None,
                       subsite_name: Optional[str] = None):
     """获取单个子站信息"""
-    if subsite_id is None and subsite_prefix_path is None and subsite_name is None:
+    if subsite_id:
+        db_query = await Site.get_or_none(id=subsite_id)
+    elif subsite_name:
+        db_query = await Site.get_or_none(name=subsite_name)
+    elif subsite_prefix_path:
+        db_query = await Site.get_or_none(prefix_path=subsite_prefix_path)
+    else:
         raise SubSiteNotFindException('未提供查询参数')
-    db_query = await Site.get_or_none(Q(id=subsite_id) | Q(prefix_path=subsite_prefix_path) | Q(name=subsite_name))
     return db_query
+
+
+async def get_subsite_info(subsite_id: Optional[int] = None, subsite_prefix_path: Optional[str] = None,
+                           subsite_name: Optional[str] = None):
+    """
+    获取单个子站的详细信息
+        1.在get_subsite 基础上做了一些判断
+    """
+    subsite = await get_subsite(subsite_id=subsite_id, subsite_name=subsite_name,
+                                subsite_prefix_path=subsite_prefix_path)
+    if subsite is None:
+        raise SubSiteNotFindException("该子站不存在")
+    return subsite
 
 
 async def get_all_subsites(page: int, limit: int):
@@ -54,13 +72,16 @@ async def get_current_user_subsites(*, page: int, limit: int, current_user: User
         sites_count, site_range = await get_all_subsites(page, limit)
     else:
         offset_arg = (page - 1) * limit
-        current_user_permission_names = [f"Q(code_name='{current_user_permission_name}')" for current_user_permission_name in current_user_permissions.keys() if current_user_permission_name.count('_') == 1]
+        current_user_permission_names = [f"Q(code_name='{current_user_permission_name}')" for
+                                         current_user_permission_name in current_user_permissions.keys() if
+                                         current_user_permission_name.count('_') == 1]
         if current_user_permission_names:
             current_user_permission_names_str = ' | '.join(current_user_permission_names)
-            tmp_permission_site = Permission.filter(eval(current_user_permission_names_str)).select_related('site').all()
-            sites_count = len(tmp_permission_site)
-            [ for site in tmp_permission_site]
-            tmp_filter = Site.filter(eval(current_user_permission_names_str))
+            tmp_permission_sites = await Permission.filter(eval(current_user_permission_names_str)).select_related(
+                'site').all()
+            sites = [f"Q(id={tmp_permission_site.site.id})" for tmp_permission_site in tmp_permission_sites]
+            sites_str = ' | '.join(sites)
+            tmp_filter = Site.filter(eval(sites_str))
             sites_count = await tmp_filter.annotate(total_count=Count('id')).values_list('total_count', flat=True)
             sites_count = sites_count[0]
             site_range = await tmp_filter.all().offset(offset_arg).limit(limit)
@@ -112,12 +133,13 @@ async def modify_subsite(subsite_modify_data: SiteModify, redis):
     subsite: Site = await get_subsite(subsite_id=subsite_modify_data.subsite_id)
     if subsite is None:
         raise SubSiteNotFindException("该子站不存在")
-    elif await get_subsite(subsite_prefix_path=subsite_modify_data.prefix_path):
-        raise SubSiteExistException("该子站的路径前缀已存在")
-    elif await get_subsite(subsite_name=subsite_modify_data.name):
-        raise SubSiteExistException("该子站的名称已存在")
     original_subsite_prefix_path = subsite.prefix_path
     original_subsite_name = subsite.name
+    if original_subsite_prefix_path != subsite_modify_data.prefix_path and await get_subsite(
+            subsite_prefix_path=subsite_modify_data.prefix_path):
+        raise SubSiteExistException("该子站的路径前缀已存在")
+    elif original_subsite_name != subsite_modify_data.name and await get_subsite(subsite_name=subsite_modify_data.name):
+        raise SubSiteExistException("该子站的名称已存在")
     # 修改站点信息
     subsite_modify_dict = subsite_modify_data.dict(exclude={'subsite_id', })
     subsite.update_from_dict(subsite_modify_dict)

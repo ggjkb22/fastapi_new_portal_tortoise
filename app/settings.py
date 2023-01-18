@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     AUTH_INIT_ADMIN_USERNAME: str
     AUTH_INIT_ADMIN_PASSWORD: str
 
+    # 允许进行初始化服务的IP
+    ALLOW_INIT_SERVER_IP = ['127.0.0.1', ]
+
     # 数据库配置
     # MYSQL
     MYSQL_URL: str

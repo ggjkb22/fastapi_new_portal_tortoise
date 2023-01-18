@@ -1,6 +1,6 @@
 # 依赖项
-from typing import Dict
-from fastapi import Depends, HTTPException, status
+from typing import Dict, Optional
+from fastapi import Depends, HTTPException, status, Query
 from tortoise.exceptions import IntegrityError
 from subsite.schemas import SiteCreate, SiteDelete, SiteModify, SitesResponse, CurrentUserSitesResponse
 from subsite import curd as subsite_curd
@@ -53,15 +53,22 @@ async def modify_subsite_depends(*, general_permission_verify=Depends(general_pe
 
 
 # 查
-@VerifyUserPermissions(need_permissions=PermissionDict(all_site_permission=8))
-async def get_all_subsites_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                   paging_data: Dict = Depends(general_paging_depends)):
-    """查看完整的子站列表依赖项"""
+@VerifyUserPermissions(subsite_permission_level=PermissionLevel.super_admin.value)
+async def get_subsite_info_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                   subsite_id: Optional[int] = Query(default=None, ge=1, title='子站ID'),
+                                   subsite_name: Optional[str] = Query(default=None, max_length=80, min_length=1, title='子站名称'),
+                                   subsite_prefix_path: Optional[str] = Query(default=None, max_length=80, min_length=1, regex='^[A-Za-z0-9\-]+$', title='子站前缀')):
+    """
+    查看单个子站完整信息的依赖项
+        1.只有拥有对应子站的"子站超级管理员"(权限等级8)才能进行该操作
+    """
     request, current_user = general_permission_verify
-    page = paging_data['page']
-    limit = paging_data['limit']
-    sites_count, site_range = await subsite_curd.get_all_subsites(page, limit)
-    return SitesResponse(total_count=sites_count, result=site_range)
+    try:
+        subsite = await subsite_curd.get_subsite_info(subsite_id=subsite_id, subsite_name=subsite_name,
+                                                      subsite_prefix_path=subsite_prefix_path)
+    except subsite_curd.SubSiteNotFindException as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    return subsite
 
 
 async def get_current_user_subsites_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
@@ -74,3 +81,16 @@ async def get_current_user_subsites_depends(*, general_permission_verify=Depends
                                                                            current_user=current_user,
                                                                            app=request.app)
     return CurrentUserSitesResponse(total_count=sites_count, result=site_range)
+
+
+@VerifyUserPermissions(need_permissions=PermissionDict(all_site_permission=8))
+async def get_all_subsites_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                   paging_data: Dict = Depends(general_paging_depends)):
+    """查看完整的子站列表依赖项"""
+    request, current_user = general_permission_verify
+    page = paging_data['page']
+    limit = paging_data['limit']
+    sites_count, site_range = await subsite_curd.get_all_subsites(page, limit)
+    return SitesResponse(total_count=sites_count, result=site_range)
+
+

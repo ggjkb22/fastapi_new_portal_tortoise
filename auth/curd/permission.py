@@ -30,6 +30,7 @@ def permission_dict_mix(*permission_dict_list, permission_check=False) -> Permis
     混合各个字典
         1.输出一个PermissionDict,表示最高权限字典对象
         2.每个权限读取时都必须调用这个函数来返回权限结果(为了加上__permissions_len来配合redis)
+        3.permission_check 为True 则不加__permissions_len
     """
     tem_permission_dict = PermissionDict()
     for permission_dict in permission_dict_list:

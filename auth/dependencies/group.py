@@ -69,7 +69,7 @@ async def get_group_info_depends(*, general_permission_verify=Depends(general_pe
 
 
 @VerifyUserPermissions(need_permissions={'all_site_permission': 8})
-async def get_group_info_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+async def get_group_users_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                  group_id: int = Query(..., ge=1, title='用户组ID')):
     """查看指定用户组下的所有用户信息的依赖项"""
     request, current_user = general_permission_verify

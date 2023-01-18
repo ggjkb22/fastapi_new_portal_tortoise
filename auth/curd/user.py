@@ -4,8 +4,10 @@ from tortoise.transactions import atomic
 from tortoise.expressions import Q
 from tortoise.functions import Count
 from auth.models import Group, User, UserGroupRel, UserPermissionRel
-from auth.schemas.user import UserCreate, UserModify, MyselfModify, GroupUserResponse, GroupUsersResponse
-from auth.curd import permission as permission_curd
+from auth.schemas.user import UserCreate, UserModify, MyselfModify, GroupUserResponse, GroupUsersResponse,\
+                            MyselfResponse
+from auth.curd import permission as auth_permission_curd
+from auth.curd import group as auth_group_curd
 
 
 # 用户
@@ -31,6 +33,21 @@ async def get_user(user_id: Optional[int] = None, username: Optional[str] = None
     else:
         raise UserNotFindException('未提供查询参数')
     return db_query
+
+
+async def get_user_info(*, user_id: Optional[int] = None, username: Optional[str] = None, app):
+    """获取单个用户信息"""
+    # 获取User对象
+    appoint_user = await get_user(user_id=user_id, username=username)
+    if appoint_user is None:
+        raise UserNotFindException('未找到该用户')
+    # 获取指定用户所属的用户组
+    user_groups = await auth_group_curd.get_user_groups(user=appoint_user)
+    # 获取指定用户所拥有的权限
+    user_permissions = await auth_permission_curd.get_user_permissions(user=appoint_user, app=app)
+    return MyselfResponse(id=appoint_user.id, username=appoint_user.username, description=appoint_user.description,
+                          create_datetime=appoint_user.create_datetime, modify_datetime=appoint_user.modify_datetime,
+                          groups=user_groups, permissions=user_permissions)
 
 
 async def get_user_range(page: int, limit: int):
@@ -85,7 +102,7 @@ async def create_user(user_create_data: UserCreate) -> User:
     # 添加用户的用户组
     await add_user_groups(user_create_data.groups, user)
     # 添加用户的权限
-    await permission_curd.add_user_permissions(user_create_data.permissions, user)
+    await auth_permission_curd.add_user_permissions(user_create_data.permissions, user)
     return user
 
 
@@ -104,7 +121,7 @@ async def delete_users(*, users_id=Set[int], app):
         # 删除用户
         await tmp_filter_queryset.delete()
         # 删除redis中的用户权限
-        await permission_curd.batch_delete_redis_permissions(
+        await auth_permission_curd.batch_delete_redis_permissions(
             [tmp_user_username + '_user' for tmp_user_username in tmp_users_username],
             app)
         return delete_count
@@ -136,8 +153,8 @@ async def modify_user(user_modify_data: UserModify, app):
 
     # 更新用户所拥有的权限(先清空再重新添加,最后更新redis中的权限数据)
     await UserPermissionRel.filter(user=user).delete()
-    await permission_curd.add_user_permissions(update_data['permissions'], user)
-    await permission_curd.get_user_permissions(user, app, update_redis=True)
+    await auth_permission_curd.add_user_permissions(update_data['permissions'], user)
+    await auth_permission_curd.get_user_permissions(user, app, update_redis=True)
     return True
 
 

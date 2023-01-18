@@ -25,7 +25,7 @@ class VerifyUserPermissions:
         1.初始化时,将所需的权限及其等级以Dict的形式传入
     """
 
-    def __init__(self, need_permissions: Optional[PermissionDict] = PermissionDict(),
+    def __init__(self, need_permissions=PermissionDict(),
                  subsite_permission_level: Optional[int] = None,
                  topic_permission_level: Optional[int] = None, ) -> None:
         """
@@ -46,7 +46,6 @@ class VerifyUserPermissions:
     def __call__(self, func):
         @wraps(func)
         async def wrapper(*args, **kwargs):
-
             # 这个请求的参数都在kwargs中, 将其赋值给一个实例属性, 用于给其他方法共享
             self.this_request_kwargs = kwargs
             self.request, self.current_user = self.this_request_kwargs['general_permission_verify']
@@ -76,21 +75,30 @@ class VerifyUserPermissions:
     async def _update_need_permissions_according_subsite(self):
         """根据 subsite_permission 动态更新权限"""
         if not self.subsite_permission_level is None:
-            # 检查依赖中的 subsite_data 参数是否存在
-            subsite_data: SiteModify = self.this_request_kwargs.get('subsite_data')
-            if subsite_data is None:
-                raise PermissionCheckArgsNotFind('依赖项函数缺少 subsite_data 参数')
-            # 检查依赖中的 subsite_data 的 subsite_id 参数是否存在
-            if 'subsite_id' not in subsite_data.__fields__.keys():
-                raise PermissionCheckArgsNotFind('依赖项函数的 subsite_data 缺少 subsite_id 参数')
+            # 检查依赖中的 subsite_id 参数是否存在
+            subsite_id = self.this_request_kwargs.get('subsite_id')
+            subsite_name = self.this_request_kwargs.get('subsite_name')
+            subsite_prefix_path = self.this_request_kwargs.get('subsite_prefix_path')
+            if subsite_id is None and subsite_name is None and subsite_prefix_path is None:
+                # 如果 subsite_id 不存在,则检查依赖中的 subsite_data 参数中的subsite_id是否存在
+                subsite_data: SiteModify = self.this_request_kwargs.get('subsite_data')
+                if subsite_data is None:
+                    raise PermissionCheckArgsNotFind('依赖项函数缺少 subsite_data 参数')
+                # 检查依赖中的 subsite_data 的 subsite_id 参数是否存在
+                if 'subsite_id' not in subsite_data.__fields__.keys():
+                    raise PermissionCheckArgsNotFind('依赖项函数的 subsite_data 缺少 subsite_id 参数')
+                subsite_id = subsite_data.subsite_id
+                subsite_name = None
+                subsite_prefix_path = None
             # 通过 subsite_id 查找 subsite 数据库实例
-            subsite = await subsite_curd.get_subsite(subsite_id=subsite_data.subsite_id)
+            subsite = await subsite_curd.get_subsite(subsite_id=subsite_id, subsite_name=subsite_name,
+                                                     subsite_prefix_path=subsite_prefix_path)
             if subsite is None:
-                raise subsite_curd.SubSiteNotFindException("该子站不存在")
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='该子站不存在')
             # 通过 subsite.prefix_path 按照指定规则生成权限的 code_name
             subsite_permissions = {f'{subsite.prefix_path}_permission': self.subsite_permission_level}
             # 更新所需权限
-            self.need_permissions = permission_dict_mix(self.user_permissions, subsite_permissions)
+            self.need_permissions = permission_dict_mix(self.need_permissions, subsite_permissions, permission_check=True)
 
     async def _update_need_permissions_according_topic(self):
         """根据 topic_permission 动态更新权限(待完善)"""
@@ -114,6 +122,8 @@ class VerifyUserPermissions:
                 belong_to_site_permission = need_permission.split('_')
                 belong_to_site_permission = f"{belong_to_site_permission[0]}_{belong_to_site_permission[2]}"
                 permission_superset = ('all_site_permission', belong_to_site_permission, need_permission)
+            else:
+                raise Exception('存在未知的权限数据(_下划线数量大于2)')
             superset_dict[permission_superset] = need_permission_level
         self.need_permissions_superset_dict = superset_dict
 

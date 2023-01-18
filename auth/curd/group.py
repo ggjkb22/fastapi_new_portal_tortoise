@@ -33,6 +33,11 @@ async def get_group(group_id: Optional[int] = None, group_name: Optional[str] = 
     return db_query
 
 
+async def get_group_info(*, group_id: Optional[int] = None, group_name: Optional[str] = None, app):
+    """获取单个用户组信息"""
+    pass
+
+
 async def get_group_range(page: int, limit: int):
     """
     获取用户组列表(分页)

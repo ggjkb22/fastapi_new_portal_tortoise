@@ -8,7 +8,7 @@ from auth.schemas.login import TokenResponse
 from auth.dependencies.user import create_user_depends, delete_users_depends, modify_myself_depends, \
     modify_user_depends, get_myself_info_depends, get_user_info_depends, get_user_range_depends
 from auth.dependencies.group import create_group_depends, delete_groups_depends, modify_group_depends, \
-    get_group_info_depends, get_group_range_depends
+    get_group_info_depends, get_group_range_depends, get_group_users_depends
 from auth.dependencies.permission import get_group_permission_depends, get_user_permission_depends
 from auth.dependencies.login import user_login
 
@@ -92,7 +92,7 @@ async def get_user_info_route(group_info: User = Depends(get_group_info_depends)
 
 
 @auth_router.get('/get-group-users/', summary='查看指定用户组下的所有用户信息', response_model=GroupUsersResponse)
-async def get_group_users_route(group_users: GroupUsersResponse = Depends(get_group_info_depends)):
+async def get_group_users_route(group_users: GroupUsersResponse = Depends(get_group_users_depends)):
     """查看指定用户组下的所有用户信息"""
     return group_users
 

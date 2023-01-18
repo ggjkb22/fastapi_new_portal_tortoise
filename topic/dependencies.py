@@ -1,10 +1,10 @@
-## 依赖项
+# 依赖项
 from fastapi import Depends, HTTPException, status
 from .schemas import TopicCreate
 from . import curd
 from subsite import curd as subsite_curd
 from auth.dependencies.general import general_permission_verify_depends
-from auth.models import User
+from auth.utils.verify_user_permissions import VerifyUserPermissions
 
 
 # 子站栏目
