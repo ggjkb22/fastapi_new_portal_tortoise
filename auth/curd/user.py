@@ -59,12 +59,16 @@ async def get_user_range(page: int, limit: int):
     return users_count, user_range
 
 
-async def get_group_users(group: Group) -> Tuple[User, datetime]:
+async def get_group_users(group: Group, page, limit) -> Tuple[User, datetime]:
     """获取单个用户组下的所有用户"""
-    group_users_rels = await UserGroupRel.filter(group=group).all()
+    offset_arg = (page - 1) * limit
+    group_users_rels_filter = UserGroupRel.filter(group=group)
+    group_users_count = await group_users_rels_filter.count()
+    group_users_rels = await group_users_rels_filter.select_related('user').offset(offset_arg).limit(limit)
+    print(group_users_rels)
     group_users = []
     for group_users_rel in group_users_rels:
-        user = await group_users_rel.user.first()
+        user = group_users_rel.user
         group_user_obj = {
             'username': user.username,
             'description': user.description,
@@ -74,7 +78,7 @@ async def get_group_users(group: Group) -> Tuple[User, datetime]:
         group_user = GroupUserResponse.parse_obj(group_user_obj)
         group_users.append(group_user)
     group_users = list(group_users)
-    group_users = GroupUsersResponse(total_count=len(group_users), group_users=group_users)
+    group_users = GroupUsersResponse(total_count=group_users_count, group_users=group_users)
     return group_users
 
 

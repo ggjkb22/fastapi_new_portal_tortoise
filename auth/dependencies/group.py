@@ -70,14 +70,16 @@ async def get_group_info_depends(*, general_permission_verify=Depends(general_pe
 
 @VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def get_group_users_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                 group_id: int = Query(..., ge=1, title='用户组ID')):
+                                 group_id: int = Query(..., ge=1, title='用户组ID'),
+                                 paging_data: Dict = Depends(general_paging_depends)):
     """查看指定用户组下的所有用户信息的依赖项"""
     request, current_user = general_permission_verify
     # 获取Group对象
     appoint_group = await auth_group_curd.get_group(group_id=group_id)
+    page, limit = paging_data['page'], paging_data['limit']
     if appoint_group is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="未找到该用户组")
-    group_users = await auth_user_curd.get_group_users(appoint_group)
+    group_users = await auth_user_curd.get_group_users(appoint_group, page, limit)
     return group_users
 
 

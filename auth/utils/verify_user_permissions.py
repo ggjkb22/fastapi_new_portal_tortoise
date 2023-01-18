@@ -83,10 +83,10 @@ class VerifyUserPermissions:
                 # 如果 subsite_id 不存在,则检查依赖中的 subsite_data 参数中的subsite_id是否存在
                 subsite_data: SiteModify = self.this_request_kwargs.get('subsite_data')
                 if subsite_data is None:
-                    raise PermissionCheckArgsNotFind('依赖项函数缺少 subsite_data 参数')
+                    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='缺少必要的查询参数')
                 # 检查依赖中的 subsite_data 的 subsite_id 参数是否存在
                 if 'subsite_id' not in subsite_data.__fields__.keys():
-                    raise PermissionCheckArgsNotFind('依赖项函数的 subsite_data 缺少 subsite_id 参数')
+                    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='缺少必要的查询参数')
                 subsite_id = subsite_data.subsite_id
                 subsite_name = None
                 subsite_prefix_path = None

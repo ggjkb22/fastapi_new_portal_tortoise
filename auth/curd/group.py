@@ -50,10 +50,10 @@ async def get_group_range(page: int, limit: int):
 
 async def get_user_groups(user: User):
     """获取单个用户所属的所有用户组"""
-    user_groups_rels = await UserGroupRel.filter(user=user).all()
+    user_groups_rels = await UserGroupRel.filter(user=user).select_related('group').all()
     user_groups = []
     for user_groups_rel in user_groups_rels:
-        group = await user_groups_rel.group.first()
+        group = await user_groups_rel.group
         user_group_obj = {
             'id': group.id,
             'name': group.name,
