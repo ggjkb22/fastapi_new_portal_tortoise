@@ -30,7 +30,7 @@ def get_app() -> FastAPI:
     # 注册应用路由
     register_app_router(app)
 
-    # 挂载静态文件路由
+    # 挂载静态文件路由(用于下载文件)
     init_media_folder()
     app.mount('/media', StaticFiles(directory="media"), name='media')
 

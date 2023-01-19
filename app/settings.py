@@ -3,14 +3,13 @@ from functools import lru_cache
 from pydantic import BaseSettings
 from typing import List, Set
 from fastapi.security import OAuth2PasswordBearer
+from ipaddress import ip_address
 
 
 class Settings(BaseSettings):
-    # JWT 身份验证配置
-    JWT_SECRET_KEY: str
-    JWT_ALGORITHM: str = "HS256"
-    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 24 * 3600  # Token过期时间,单位:秒
-    JWT_AUTH_SCHEMA = OAuth2PasswordBearer('auth/login')
+    # 服务IP与端口
+    SERVER_HOST: str = '127.0.0.1'
+    SERVER_PORT: int = 59999
 
     # 初始管理员账号密码
     AUTH_INIT_ADMIN_USERNAME: str
@@ -27,6 +26,12 @@ class Settings(BaseSettings):
     REDIS_PORT: int
     REDIS_PASSWORD: str
     REDIS_DB: int
+
+    # JWT 身份验证配置
+    JWT_SECRET_KEY: str
+    JWT_ALGORITHM: str = "HS256"
+    JWT_ACCESS_TOKEN_EXPIRE_MINUTES: int = 24 * 3600  # Token过期时间,单位:秒
+    JWT_AUTH_SCHEMA = OAuth2PasswordBearer('auth/login')
 
     # CORS 配置
     CORS_ORIGINS: List[str] = [

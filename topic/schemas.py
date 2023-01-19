@@ -48,3 +48,7 @@ class TopicResponse(TopicBase):
     id: int
     create_datetime: datetime
     modify_datetime: datetime
+
+
+class TopicDelete(BaseModel):
+    topic_id: conint(ge=1)

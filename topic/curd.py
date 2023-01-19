@@ -4,7 +4,7 @@ from typing import Optional
 from tortoise.expressions import Q, F
 from tortoise.transactions import atomic
 from .models import Topic, TopicText
-from .schemas import TopicCreate
+from topic.schemas import TopicCreate, TopicResponse
 from auth.models import Permission, User
 from subsite import curd as subsite_curd
 
@@ -23,15 +23,22 @@ class TopicExistException(Exception):
 
 
 # CURD
+# 查
 async def get_topic(topic_id: Optional[int] = None, topic_title: Optional[str] = None,
                     topic_prefix_path: Optional[str] = None):
     """获取单个子站栏目信息"""
-    if topic_id is None and topic_title is None and topic_prefix_path is None:
+    if topic_id:
+        db_query = await Topic.get_or_none(id=topic_id)
+    elif topic_title:
+        db_query = await Topic.get_or_none(title=topic_title)
+    elif topic_prefix_path:
+        db_query = await Topic.get_or_none(prefix_path=topic_prefix_path)
+    else:
         raise TopicNotFindException('未提供查询参数')
-    db_query = await Topic.get_or_none(Q(id=topic_id) | Q(title=topic_title) | Q(prefix_path=topic_prefix_path))
     return db_query
 
 
+# 增
 @atomic()
 async def create_topic(creator: User, topic_create_data: TopicCreate):
     """创建子站栏目"""
@@ -41,7 +48,7 @@ async def create_topic(creator: User, topic_create_data: TopicCreate):
     elif await get_topic(topic_title=topic_create_data.title):
         raise TopicExistException("该子站栏目的名称已存在")
     # 检查Subsite是否已存在
-    subsite = await subsite_curd.get_subsite(subsite_id=topic_create_data.subsite)
+    subsite = await subsite_curd.get_subsite(subsite_id=topic_create_data.subsite_id)
     if subsite is None:
         raise subsite_curd.SubSiteNotFindException('该子站不存在')
     # 检查parent_topic是否存在
@@ -68,15 +75,32 @@ async def create_topic(creator: User, topic_create_data: TopicCreate):
     await Permission.create(name=f'{subsite.name}_{topic.title}_子站栏目权限',
                             code_name=f'{subsite.prefix_path}_{topic.prefix_path}_permission', site=subsite,
                             topic=topic)
-    return {
+    result = {
         'id': topic.id,
         'title': topic.title,
         'prefix_path': topic.prefix_path,
         'has_text': topic.has_text,
         'custom_template': topic.custom_template,
         'parent_topic': parent_topic_id,
-        'subsite': topic.subsite.id,
+        'subsite_id': topic.subsite.id,
         'topic_text': topic_text,
         'create_datetime': topic.create_datetime,
         'modify_datetime': topic.modify_datetime,
     }
+    create_res = TopicResponse.parse_obj(result)
+    return create_res
+
+
+# 删
+async def delete_topic(topic_id: int, redis):
+    """删除子站栏目"""
+    topic: Topic = await get_topic(topic_id=topic_id)
+    if topic is None:
+        raise TopicNotFindException("该子站栏目不存在")
+    await topic.delete()
+    # 图方便,直接把权限的缓存全清了
+    await redis.flushdb()
+    return True
+
+
+# 改

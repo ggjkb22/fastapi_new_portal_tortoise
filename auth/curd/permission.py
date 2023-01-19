@@ -34,9 +34,11 @@ def permission_dict_mix(*permission_dict_list, permission_check=False) -> Permis
     """
     tem_permission_dict = PermissionDict()
     for permission_dict in permission_dict_list:
-        for k, v in permission_dict.items():
-            if k != '__permissions_len':
-                tem_permission_dict[k] = v
+        tmp_permission_dict = permission_dict.copy()
+        if '__permissions_len' in tmp_permission_dict.keys():
+            del tmp_permission_dict['__permissions_len']
+        for k, v in tmp_permission_dict.items():
+            tem_permission_dict[k] = v
     if not permission_check:
         # 插入融合后的权限字典长度,用于后面aioredis.hgetall方法能够区分出"有已存入的权限数据且为无任何权限"和"没有已存入的权限数据"这两种情况
         tem_permission_dict['__permissions_len'] = len(tem_permission_dict)

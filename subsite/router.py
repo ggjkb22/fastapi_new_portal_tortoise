@@ -31,8 +31,8 @@ async def delete_subsite_route(delete_subsite_res=Depends(delete_subsite_depends
 
 
 # 改
-@subsite_router.put('/modify-subsite/', summary='修改子站信息')
-async def modify_subsite_route(modify_subsite_res=Depends(modify_subsite_depends)):
+@subsite_router.put('/modify-subsite/', summary='修改子站信息', response_model=SiteResponse)
+async def modify_subsite_route(modify_subsite_res: Site = Depends(modify_subsite_depends)):
     """
     修改子站信息
         1.只有拥有对应子站的"子站超级管理员"(权限等级8)才能进行该操作

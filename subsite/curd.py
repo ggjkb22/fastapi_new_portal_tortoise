@@ -149,4 +149,4 @@ async def modify_subsite(subsite_modify_data: SiteModify, redis):
                                                                        original_subsite_name)
     # 图方便,直接把权限的缓存全清了
     await redis.flushdb()
-    return True
+    return subsite

@@ -4,6 +4,7 @@ from fastapi import HTTPException, status
 from auth.curd.permission import get_user_permissions, PermissionDict, permission_dict_mix
 from subsite.schemas import SiteModify
 from subsite import curd as subsite_curd
+from topic import curd as topic_curd
 
 
 # 权限检查
@@ -25,7 +26,7 @@ class VerifyUserPermissions:
         1.初始化时,将所需的权限及其等级以Dict的形式传入
     """
 
-    def __init__(self, need_permissions=PermissionDict(),
+    def __init__(self, need_permissions: Optional[Dict] = None,
                  subsite_permission_level: Optional[int] = None,
                  topic_permission_level: Optional[int] = None, ) -> None:
         """
@@ -34,14 +35,19 @@ class VerifyUserPermissions:
             2. subsite_permission_level 本次请求的相关子站权限等级 (动态), 必须通过 subsite_data 参数来获取 subsite_id
             3. topic_permission_level 本次请求的相关子站栏目权限等级 (动态), 必须通过 topic_data 参数来获取 topic_id
             4. user_permissions 用户拥有的权限
+        ****5.非常重要的一点：
+            装饰器的 __init__ 只会在开启服务时运行一次,因此__init__里面的带下划线_的实例变量不要用任何办法去修改它,
+            否则实例的变量会因重复修改而混乱,
+            因此我们需要使用实例变量来在实例方法中共享数据时，应通过新建一个实例变量来实现
         """
+        self._need_permissions = dict() if need_permissions is None else need_permissions
+        self._subsite_permission_level = subsite_permission_level
+        self._topic_permission_level = topic_permission_level
 
-        self.need_permissions = need_permissions
-        self.subsite_permission_level = subsite_permission_level
-        self.topic_permission_level = topic_permission_level
-        self.user_permissions = None
+        # 以下实例变量单纯是为了配合ide的拼写检测而创建
         self.this_request_kwargs = None
-        self.check_success = False
+        self.need_permissions = None
+        self.user_permissions = None
 
     def __call__(self, func):
         @wraps(func)
@@ -53,33 +59,37 @@ class VerifyUserPermissions:
             if self.current_user.is_disable:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                                     detail='当前用户已被禁用,需继续使用请联系管理员')
+            # 获取需要的权限
+            self.need_permissions = self._need_permissions
             # 获取当前用户的权限
             self.user_permissions = await get_user_permissions(self.current_user, self.request.app)
             # 删除当前用户权限中用于redis标记的字段
             if '__permissions_len' in self.user_permissions:
                 del self.user_permissions['__permissions_len']
-            # 更新本次请求所需权限(self.need_permissions)将动态的所需权限整合进去
+            # 更新本次请求所需权限(self._need_permissions)将动态的所需权限整合进去
             # 根据 subsite_permission 动态更新权限
             await self._update_need_permissions_according_subsite()
             # 根据 topic_permission 动态更新权限
             await self._update_need_permissions_according_topic()
             # 验证用户权限
-            self.check_success = self._check_need_permissions()
+            check_success = self._check_need_permissions()
             # 如果权限不足,则返回权限不足的响应
-            if not self.check_success:
+            if not check_success:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='当前用户权限不足')
             tmp_func_res = await func(*args, **kwargs)
             return tmp_func_res
         return wrapper
 
     async def _update_need_permissions_according_subsite(self):
-        """根据 subsite_permission 动态更新权限"""
-        if not self.subsite_permission_level is None:
-            # 检查依赖中的 subsite_id 参数是否存在
+        """
+        根据 subsite_permission 动态更新权限
+            1.从规定的参数名(subsite_xxx)中取出用于找到subsite数据库实例的参数
+        """
+        if not self._subsite_permission_level is None:
+            # 检查依赖中的 subsite_id 或 subsite_prefix_path 参数是否存在
             subsite_id = self.this_request_kwargs.get('subsite_id')
-            subsite_name = self.this_request_kwargs.get('subsite_name')
             subsite_prefix_path = self.this_request_kwargs.get('subsite_prefix_path')
-            if subsite_id is None and subsite_name is None and subsite_prefix_path is None:
+            if subsite_id is None and subsite_prefix_path is None:
                 # 如果 subsite_id 不存在,则检查依赖中的 subsite_data 参数中的subsite_id是否存在
                 subsite_data: SiteModify = self.this_request_kwargs.get('subsite_data')
                 if subsite_data is None:
@@ -88,28 +98,54 @@ class VerifyUserPermissions:
                 if 'subsite_id' not in subsite_data.__fields__.keys():
                     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='缺少必要的查询参数')
                 subsite_id = subsite_data.subsite_id
-                subsite_name = None
                 subsite_prefix_path = None
             # 通过 subsite_id 查找 subsite 数据库实例
-            subsite = await subsite_curd.get_subsite(subsite_id=subsite_id, subsite_name=subsite_name,
+            subsite = await subsite_curd.get_subsite(subsite_id=subsite_id,
                                                      subsite_prefix_path=subsite_prefix_path)
             if subsite is None:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='该子站不存在')
             # 通过 subsite.prefix_path 按照指定规则生成权限的 code_name
-            subsite_permissions = {f'{subsite.prefix_path}_permission': self.subsite_permission_level}
-            # 更新所需权限
-            self.need_permissions = permission_dict_mix(self.need_permissions, subsite_permissions, permission_check=True)
+            subsite_permissions = {f'{subsite.prefix_path}_permission': self._subsite_permission_level}
+            # 更新所需权限(要新建一个实例变量,不要直接修改)
+            self.need_permissions = permission_dict_mix(self._need_permissions, subsite_permissions, permission_check=True)
 
     async def _update_need_permissions_according_topic(self):
-        """根据 topic_permission 动态更新权限(待完善)"""
-        pass
+        """
+        根据 topic_permission 动态更新权限
+            1.从规定的参数名(topic_xxx)中取出用于找到topic数据库实例的参数
+        """
+        if not self._topic_permission_level is None:
+            # 检查依赖中的 topic_id 或 topic_prefix_path 参数是否存在
+            topic_id = self.this_request_kwargs.get('topic_id')
+            topic_prefix_path = self.this_request_kwargs.get('topic_prefix_path')
+            if topic_id is None and topic_prefix_path is None:
+                # 如果 topic_id 或 topic_prefix_path 不存在,则检查依赖中的 topic_data 参数中的topic_id是否存在
+                topic_data = self.this_request_kwargs.get('topic_data')
+                if topic_data is None:
+                    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='缺少必要的查询参数')
+                # 检查依赖中的 topic_data 的 topic_id 参数是否存在
+                if 'topic_id' not in topic_data.__fields__.keys():
+                    raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='缺少必要的查询参数')
+                topic_id = topic_data.topic_id
+                topic_prefix_path = None
+            # 通过 subsite_id 查找 subsite 数据库实例
+            topic = await topic_curd.get_topic(topic_id=topic_id,
+                                               topic_prefix_path=topic_prefix_path)
+            if topic is None:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='该子站栏目不存在')
+            # 通过 subsite.prefix_path与topic 按照指定规则生成权限的 code_name
+            subsite = topic.subsite
+            toopic_permissions = {f'{subsite.prefix_path}_{topic.prefix_path}_permission': self._topic_permission_level}
+            # 更新所需权限(要新建一个实例变量,不要直接修改)
+            self.need_permissions = permission_dict_mix(self.need_permissions, toopic_permissions, permission_check=True)
+
 
     def _get_need_permissions_superset_dict(self):
         """
-        转化 self.need_permissions,将其键转化为其权限超集的元组
+        转化 self._need_permissions,将其键转化为其权限超集的元组
             1.(eg:{('all_site_permission','site_permission','site_topic_permission'):8})
         """
-        superset_dict = dict()
+        superset_dict = PermissionDict()
         for need_permission, need_permission_level in self.need_permissions.items():
             if need_permission == 'all_site_permission':
                 # 如果是需要 all_site_permission 权限,则超集为自身 
@@ -123,18 +159,18 @@ class VerifyUserPermissions:
                 belong_to_site_permission = f"{belong_to_site_permission[0]}_{belong_to_site_permission[2]}"
                 permission_superset = ('all_site_permission', belong_to_site_permission, need_permission)
             else:
-                raise Exception('存在未知的权限数据(_下划线数量大于2)')
+                raise Exception('存在未知的权限数据(下划线_数量大于2)')
             superset_dict[permission_superset] = need_permission_level
         self.need_permissions_superset_dict = superset_dict
 
     def _check_need_permissions(self):
         """
         验证当前用户权限是否符合 need_permissions 的要求
-            1.先转化 self.need_permissions,将其键转化为其权限超集的元组
+            1.先转化 self._need_permissions,将其键转化为其权限超集的元组
             2.将当前用户权限与权限超集进行比对,当前用户存在权限超集中的任意一个权限且权限等级大于等于要求的权限等级即通过当次验证
             3.如果check_result_res(验证结果字典) 的values全为True, 则所有验证都通过
         """
-        # 先转化 self.need_permissions,将其键转化为其权限超集的元组
+        # 先转化 self._need_permissions,将其键转化为其权限超集的元组
         self._get_need_permissions_superset_dict()
         # 将当前用户权限与权限超集进行比对
         # 创建一个验证结果字典(这个字典最后全为True才表示通过验证)
