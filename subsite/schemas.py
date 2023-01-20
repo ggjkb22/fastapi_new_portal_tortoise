@@ -5,6 +5,7 @@ from typing import Optional, List
 from pydantic import BaseModel, Field, constr, validator, conint
 from app.settings import get_settings
 
+
 settings = get_settings()
 
 
@@ -24,6 +25,7 @@ class SiteBase(BaseModel):
     # 路径验证器
     @validator('reception_logo', 'backstage_logo')
     def check_path(cls, value: str):
+        """路径验证器"""
         if value is None:
             return value
         if not value.startswith('/'):

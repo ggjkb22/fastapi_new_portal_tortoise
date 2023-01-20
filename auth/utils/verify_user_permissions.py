@@ -134,11 +134,10 @@ class VerifyUserPermissions:
             if topic is None:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='该子站栏目不存在')
             # 通过 subsite.prefix_path与topic 按照指定规则生成权限的 code_name
-            subsite = topic.subsite
+            subsite = await topic.subsite.first()
             toopic_permissions = {f'{subsite.prefix_path}_{topic.prefix_path}_permission': self._topic_permission_level}
             # 更新所需权限(要新建一个实例变量,不要直接修改)
             self.need_permissions = permission_dict_mix(self.need_permissions, toopic_permissions, permission_check=True)
-
 
     def _get_need_permissions_superset_dict(self):
         """

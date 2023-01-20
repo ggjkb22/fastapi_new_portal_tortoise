@@ -145,6 +145,7 @@ async def modify_user(user_modify_data: UserModify, app):
     # 更新用户备注与密码
     # 不管description是None还是str都直接更新进去
     user.description = update_data.get('description')
+    user.is_disable = update_data.get('is_disable')
     # 如果有传入符合要求的新密码,则对当前用户的密码进行修改
     update_data_psw = update_data.get('password')
     if update_data_psw:

@@ -3,6 +3,7 @@ from tortoise.transactions import atomic
 from tortoise.expressions import Q, F
 from auth.models import Permission, Group, User, GroupPermissionRel, UserGroupRel, UserPermissionRel
 from subsite.models import Site
+from topic.models import Topic
 
 
 # 权限
@@ -230,7 +231,7 @@ async def clear_group_permission(group: Group):
 @atomic()
 async def batch_modify_permissions_subsite_prefix_path(subsite: Site, original_prefix_path, original_subsite_name):
     """
-    批量修改子站相关的权限名称
+    批量修改子站相关的权限名称与路径前缀
         1.在子站的路由前缀名称或站名改变后调用(因为权限的名称和codename有部分是用它们来命名的)
     """
     now_subsite_name = subsite.name
@@ -242,4 +243,17 @@ async def batch_modify_permissions_subsite_prefix_path(subsite: Site, original_p
         subsite_permission.name = subsite_permission.name.replace(original_subsite_name, now_subsite_name, 1)
     await Permission.bulk_update(subsite_permissions, fields=['code_name', 'name'])
 
-    
+
+@atomic()
+async def modify_permission_topic_prefix_path(topic: Topic, original_prefix_path, original_topic_title):
+    """
+    修改子站栏目相关的权限名称与路径前缀
+        1.在子站栏目的路由前缀名称或站名改变后调用(因为权限的名称和codename有部分是用它们来命名的)
+    """
+    now_topic_title = topic.title
+    now_topic_prefix_path = topic.prefix_path
+    # 更新操作
+    topic_permission = await Permission.filter(topic=topic).first()
+    topic_permission.code_name = topic_permission.code_name.replace(f"_{original_prefix_path}_", f"_{now_topic_prefix_path}_")
+    topic_permission.name = topic_permission.name.replace(f"_{original_topic_title}_", f"_{now_topic_title}_")
+    await topic_permission.save()

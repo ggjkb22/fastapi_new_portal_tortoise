@@ -127,7 +127,7 @@ async def delete_subsite(subsite_id: int, redis):
 async def modify_subsite(subsite_modify_data: SiteModify, redis):
     """
     修改单个子站信息
-        1.如果站名或站点路由前缀被改变,则需要
+        1.最后要清空一下redis的权限缓存
     """
     # 查找站点数据库对象
     subsite: Site = await get_subsite(subsite_id=subsite_modify_data.subsite_id)

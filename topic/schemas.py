@@ -10,11 +10,10 @@ from app.utils.xss_defense import xss_defense
 class TopicBase(BaseModel):
     """站点栏目数据模型基类"""
     title: constr(max_length=50, min_length=1)
-    prefix_path: constr(max_length=100, min_length=1)
+    prefix_path: str = Field(default=..., max_length=100, min_length=1, regex='^[A-Za-z0-9\-]+$')
     has_text: bool = False
     custom_template: CustomTemplate
-    parent_topic: Optional[conint(ge=1)] = None
-    subsite_id: conint(ge=1)
+
     topic_text: Optional[constr(min_length=1)] = None
 
     class Config:
@@ -40,7 +39,8 @@ class TopicBase(BaseModel):
 
 class TopicCreate(TopicBase):
     """站点栏目数据模型响应类"""
-    pass
+    parent_topic: Optional[conint(ge=1)] = None
+    subsite_id: conint(ge=1)
 
 
 class TopicResponse(TopicBase):
@@ -51,4 +51,8 @@ class TopicResponse(TopicBase):
 
 
 class TopicDelete(BaseModel):
+    topic_id: conint(ge=1)
+
+
+class TopicModify(TopicBase):
     topic_id: conint(ge=1)

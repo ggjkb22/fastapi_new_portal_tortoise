@@ -68,10 +68,7 @@ async def modify_user_depends(*, general_permission_verify=Depends(general_permi
 async def get_myself_info_depends(*, general_permission_verify=Depends(general_permission_verify_depends)):
     """获取当前用户的相关信息的依赖项"""
     request, current_user = general_permission_verify
-    try:
-        current_user_info = await auth_user_curd.get_user_info(user_id=current_user.id, app=request.app)
-    except auth_user_curd.UserNotFindException as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    current_user_info = await auth_user_curd.get_user_info(user_id=current_user.id, app=request.app)
     return current_user_info
 
 
@@ -82,10 +79,7 @@ async def get_user_info_depends(*, general_permission_verify=Depends(general_per
                                 ):
     """获取指定用户的相关信息的依赖项"""
     request, current_user = general_permission_verify
-    try:
-        user_info = await auth_user_curd.get_user_info(user_id=user_id, username=username, app=request.app)
-    except auth_user_curd.UserNotFindException as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    user_info = await auth_user_curd.get_user_info(user_id=user_id, username=username, app=request.app)
     return user_info
 
 
@@ -94,8 +88,7 @@ async def get_user_range_depends(*, general_permission_verify=Depends(general_pe
                                  paging_data: Dict = Depends(general_paging_depends)):
     """获取用户列表的依赖项"""
     request, current_user = general_permission_verify
-    page = paging_data['page']
-    limit = paging_data['limit']
+    page, limit = paging_data['page'], paging_data['limit']
     users_count, user_range = await auth_user_curd.get_user_range(page=page, limit=limit)
     return UsersResponse(total_count=users_count, result=user_range)
 

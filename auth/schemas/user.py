@@ -83,6 +83,7 @@ class UserModify(BaseModel):
     user_id: conint(ge=2)
     password: Optional[str] = Field(default=None, max_length=20, min_length=8)
     description: Optional[str] = Field(default=None, max_length=300)
+    is_disable: bool = False
     groups: Set[conint(ge=1)] = set()
     permissions: Set[Tuple[conint(ge=1), PermissionLevel]] = set()
 

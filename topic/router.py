@@ -2,8 +2,9 @@
 
 from typing import Dict
 from fastapi import APIRouter, Depends
-from .dependencies import create_topic_depends, delete_topic_depends, modify_topic_depends
-from .schemas import TopicResponse
+from topic.dependencies import create_topic_depends, delete_topic_depends, modify_topic_depends
+from topic.schemas import TopicResponse
+from topic.models import Topic
 
 topic_router = APIRouter()
 
@@ -24,9 +25,10 @@ async def delete_topic_route(delete_topic_res: bool = Depends(delete_topic_depen
 
 
 # 改
-@topic_router.put('/modify-topic/', summary='修改子站栏目')
-async def delete_topic_route(modify_topic_res: bool = Depends(modify_topic_depends)):
+@topic_router.put('/modify-topic/', summary='修改子站栏目', response_model=TopicResponse)
+async def delete_topic_route(modify_topic_res: Topic = Depends(modify_topic_depends)):
     """修改子站栏目"""
     return modify_topic_res
+
 
 # 查

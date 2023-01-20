@@ -24,7 +24,7 @@ class Topic(AbstractPKModel, MixinTimeFiled, MixinViewCountFiled):
         5.has_content字段表示是否存在内容(如果为False,表示它是个"单页";如果has_content则显示"栏目页",否则直接显示"单页展示内容")
         6.parent_topic为空则表示
     """
-    title = fields.CharField(max_length=50, null=False, unique=True, index=True, description='子站栏目名称')
+    title = fields.CharField(max_length=50, null=False, index=True, description='子站栏目名称')
     prefix_path = fields.CharField(max_length=100, null=False, unique=True, index=True, description='子站栏目路由前缀')
     has_text = fields.BooleanField(default=False, description='是否有内容')
     custom_template = fields.IntEnumField(CustomTemplate, default=1, description='模板定制类型')
@@ -55,7 +55,7 @@ class TopicText(AbstractPKModel):
         1.Topic 的 has_content字段为True时,则一对一新增一个该记录
         2.因为该数据可能很长很大,因此我们为了Topic模型的加载速度,将其单独分出来
     """
-    text = fields.TextField(default='', description='内容文本')
+    text = fields.TextField(null=True, description='内容文本')
     topic: fields.OneToOneRelation['Topic'] = fields.OneToOneField('models.Topic', null=False, on_delete=fields.CASCADE,
                                                                    related_name='topic_text')
 

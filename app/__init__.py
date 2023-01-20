@@ -2,11 +2,11 @@ from fastapi import FastAPI, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from tortoise.contrib.fastapi import register_tortoise
-
 from attachment.utils import init_media_folder
-from .utils.start_end_event import detection_admin_inited, connect_redis_pool
-from .settings import get_settings, TORTOISE_ORM_CONFIG
-from .router import register_app_router
+from app.utils.start_end_event import connect_redis_pool
+from app.settings import get_settings, TORTOISE_ORM_CONFIG
+from app.router import register_app_router
+from app.error_handler import register_app_error_handler
 
 settings = get_settings()
 
@@ -27,8 +27,12 @@ def get_app() -> FastAPI:
     # 初始化 Tortoise 连接
     register_tortoise(app, config=TORTOISE_ORM_CONFIG)
 
+    # 注册应用错误处理器
+    register_app_error_handler(app)
+
     # 注册应用路由
     register_app_router(app)
+    
 
     # 挂载静态文件路由(用于下载文件)
     init_media_folder()
