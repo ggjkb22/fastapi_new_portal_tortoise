@@ -25,7 +25,6 @@ class Settings(BaseSettings):
     REDIS_HOST: str
     REDIS_PORT: int
     REDIS_PASSWORD: str
-    REDIS_DB: int
 
     # JWT 身份验证配置
     JWT_SECRET_KEY: str

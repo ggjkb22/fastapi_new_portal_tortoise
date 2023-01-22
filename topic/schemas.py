@@ -13,7 +13,6 @@ class TopicBase(BaseModel):
     prefix_path: str = Field(default=..., max_length=100, min_length=1, regex='^[A-Za-z0-9\-]+$')
     has_text: bool = False
     custom_template: CustomTemplate
-
     topic_text: Optional[constr(min_length=1)] = None
 
     class Config:
@@ -56,3 +55,16 @@ class TopicDelete(BaseModel):
 
 class TopicModify(TopicBase):
     topic_id: conint(ge=1)
+
+
+class SubSiteTopicResponse(BaseModel):
+    """子站的单个一级栏目"""
+    id: int
+    title: constr(max_length=50, min_length=1)
+    prefix_path: str = Field(default=..., max_length=100, min_length=1, regex='^[A-Za-z0-9\-]+$')
+    subtopics: Optional[List['SubSiteTopicResponse']]
+
+class SubSiteTopicsResponse(BaseModel):
+    """子站的所有栏目"""
+    total_count: int
+    topics: Optional[List[SubSiteTopicResponse]]

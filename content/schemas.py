@@ -1,7 +1,7 @@
 ## 数据验证模型
 
 from datetime import datetime
-from typing import Optional,List,Set,Tuple
+from typing import Optional,Set
 from pydantic import BaseModel,Field,validator,constr,conint
 from .models import ContentStatus
 from topic.models import CustomTemplate
@@ -84,24 +84,3 @@ class ContentResponse(ContentBase):
     create_datetime: datetime
     modify_datetime: datetime
 
-
-# ## 内容模型
-# class ContentModelBase(BaseModel):
-#     """内容模型数据模型基类"""
-#     name: constr(max_length=100,min_length=1)
-#     fields: Set[Tuple[generate_content_modelfield_allow(),constr(max_length=50,min_length=1)]] = set()
-
-#     class Config:
-#         orm_mode = True
-
-
-# class ContentModelCreate(ContentModelBase):
-#     """内容类型数据模型响应类"""
-#     pass
-
-
-# class ContentModelResponse(ContentModelBase):
-#     """内容类型数据模型响应类"""
-#     id: int
-#     create_datetime: datetime
-#     modify_datetime: datetime

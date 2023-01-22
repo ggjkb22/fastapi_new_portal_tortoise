@@ -1,8 +1,9 @@
 # 路由与视图
 
-from typing import Dict
+from typing import Dict, List
 from fastapi import APIRouter, Depends
-from topic.dependencies import create_topic_depends, delete_topic_depends, modify_topic_depends
+from topic.dependencies import create_topic_depends, delete_topic_depends, modify_topic_depends, get_topic_info_depends,\
+    get_subsite_topics_depends
 from topic.schemas import TopicResponse
 from topic.models import Topic
 
@@ -32,3 +33,13 @@ async def delete_topic_route(modify_topic_res: Topic = Depends(modify_topic_depe
 
 
 # 查
+@topic_router.get('/get-topic-info/', summary='查看单个子站栏目信息', response_model=TopicResponse)
+async def get_topic_info_route(topic_info_res: Topic = Depends(get_topic_info_depends)):
+    """查看单个子站栏目信息"""
+    return topic_info_res
+
+
+@topic_router.get('/get-subsite-topics/', summary='查看某个子站下的所有子站栏目')
+async def get_subsite_topics_route(subsite_topics_res: List = Depends(get_subsite_topics_depends)):
+    """查看某个子站下的所有子站栏目"""
+    return subsite_topics_res

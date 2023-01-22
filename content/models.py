@@ -113,58 +113,5 @@ class ContentType(AbstractPKModel, MixinTimeFiled):
         ordering = ('id',)
 
 
-# def generate_content_modelfield_allow():
-#     """动态生成内容模型字段允许的字段名的枚举类型"""
-#     class ContentModelFieldAllow(Enum):
-#         """
-#         内容模型字段允许的字段名的枚举类型
-#             1.使用aenum.extend_enum动态生成枚举字段
-#         """
-#         pass
-
-#     settings = get_settings()
-#     content_model_fields = Content._meta.fields
-#     minxin_time_fields = {attr for attr in dir(MixinTimeFiled) if not callable(getattr(MixinTimeFiled,attr)) and not attr.startswith("_")}
-#     minxin_viewcount_fields = {attr for attr in dir(MixinViewCountFiled) if not callable(getattr(MixinViewCountFiled,attr)) and not attr.startswith("_")}
-#     allow_content_model_fields = content_model_fields - minxin_time_fields - minxin_viewcount_fields - settings.EXCLUDE_CONTENT_FIELD
-
-#     for field_name in allow_content_model_fields:
-#         name_and_value = str(field_name)
-#         extend_enum(ContentModelFieldAllow,name_and_value,name_and_value)
-#     return ContentModelFieldAllow
-
-
-# class ConetntModel(AbstractPKModel,MixinTimeFiled):
-#     """
-#     栏目内容模型
-#         1.栏目内容的模型字段有很多,所以需要使用内容模型来筛选出需要的内容字段
-#         2.与ConetntModelField是一对多关系
-#     """
-#     name = fields.CharField(max_length=100,null=False,description='内容模型名称')
-#     creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User',on_delete=fields.RESTRICT,null=False,related_name='content_models',description='创建者')
-#     fields: fields.ReverseRelation['ConetntModelField']       # 与ConetntModelField一对多关系
-#     topics: fields.ReverseRelation['Topic']                   # 与Topic一对多关系
-
-#     class Meta:
-#         table = 'content_content_model'
-#         table_description = '子站栏目内容模型数据库模型'
-#         ordering = ('id',)
-
-
-# class ConetntModelField(AbstractPKModel):
-#     """
-#     栏目内容模型字段
-#         1.与ConetntModel是多对一关系
-#     """
-#     field = fields.CharEnumField(generate_content_modelfield_allow(),null=False,description='内容模型字段')
-#     label = fields.CharField(max_length=50,null=False,description='内容模型字段名称')
-#     model: fields.ForeignKeyRelation['ConetntModel'] = fields.ForeignKeyField('models.ConetntModel',on_delete=fields.CASCADE,null=False,related_name='content_model_fields',description='所属内容模型')
-
-#     class Meta:
-#         table = 'content_content_model_field'
-#         table_description = '子站栏目内容模型字段数据库模型'
-#         ordering = ('id',)
-
-
 from auth.models import User
 from topic.models import Topic

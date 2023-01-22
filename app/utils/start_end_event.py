@@ -9,11 +9,11 @@ from app.settings import get_settings
 settings = get_settings()
 
 
-async def connect_redis_pool():
+async def connect_redis_pool(db_num,decode_responses=True):
     """创建redis异步连接池"""
     redis = await aioredis.from_url(
-        url=settings.REDIS_HOST, port=settings.REDIS_PORT, password=settings.REDIS_PASSWORD, db=settings.REDIS_DB,
-        encoding='utf-8', decode_responses=True
+        url=settings.REDIS_HOST, port=settings.REDIS_PORT, password=settings.REDIS_PASSWORD, db=db_num,
+        encoding='utf-8', decode_responses=decode_responses
     )
     return redis
 

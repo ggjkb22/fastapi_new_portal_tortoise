@@ -29,13 +29,3 @@ async def create_content_depends(*, general_permission_verify=Depends(general_pe
     except (curd.ContentNotFindException,curd.ContentExistException) as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=e.args[0])
     return content
-
-
-# ## 内容模型
-# async def create_content_model_depends(*,current_user: User=Depends(get_current_user),content_model_create_data: ContentModelCreate):
-#     """创建内容模型依赖项"""
-#     try:
-#         content_model = await curd.create_content_model(creator=current_user,content_model_create_data=content_model_create_data)
-#     except (curd.ContentModelNotFindException,curd.ContentModelExistException) as e:
-#         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=e.args[0])
-#     return content_model

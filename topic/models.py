@@ -39,6 +39,7 @@ class Topic(AbstractPKModel, MixinTimeFiled, MixinViewCountFiled):
                                                                         description='所属子站')
     # content_model: fields.ForeignKeyRelation['ConetntModel'] = fields.ForeignKeyField('models.ConetntModel',
     # related_name='topics',null=False,on_delete=fields.RESTRICT,description='内容模型')
+    subtopics: fields.ReverseRelation['Topic']
     contents: fields.ReverseRelation['Content']
     permission: fields.ReverseRelation['Permission']
     topic_text: fields.ReverseRelation['TopicText']  # 与 TopicText 一对一关系
