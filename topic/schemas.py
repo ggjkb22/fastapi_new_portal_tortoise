@@ -21,7 +21,9 @@ class TopicBase(BaseModel):
     @validator('topic_text')
     def check_logic(cls, v: str, values):
         """has_text参数与topic_text参数逻辑错误检查"""
-        if (values['has_text'] and v is not None) or (not values['has_text'] and v is None):
+        bool_v = bool(v)
+        has_text_value = values['has_text']
+        if (has_text_value and bool_v) or (has_text_value is False and bool_v is False):
             return v
         else:
             raise ValueError('has_text参数与topic_text参数逻辑错误')
@@ -50,21 +52,23 @@ class TopicResponse(TopicBase):
 
 
 class TopicDelete(BaseModel):
+    """删除子站栏目的请求体"""
     topic_id: conint(ge=1)
 
 
 class TopicModify(TopicBase):
+    """修改子站栏目的请求体"""
     topic_id: conint(ge=1)
 
 
 class SubSiteTopicResponse(BaseModel):
-    """子站的单个一级栏目"""
+    """子站的单个一级栏目的响应模型"""
     id: int
     title: constr(max_length=50, min_length=1)
     prefix_path: str = Field(default=..., max_length=100, min_length=1, regex='^[A-Za-z0-9\-]+$')
     subtopics: Optional[List['SubSiteTopicResponse']]
 
 class SubSiteTopicsResponse(BaseModel):
-    """子站的所有栏目"""
+    """子站的所有栏目的响应模型"""
     total_count: int
     topics: Optional[List[SubSiteTopicResponse]]

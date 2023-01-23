@@ -28,11 +28,8 @@ async def upload_image_depends(*, general_permission_verify=Depends(general_perm
     filesize = len(image_content)  # 文件大小,单位字节
     rel_save_path = '/' + str(os.path.relpath(save_image_path, settings.BASE_DIR)).replace('\\', '/')  # 文件保存的相对路径
     # 使用 pydantic 数据模型来验证文件的各个参数是否符合要求
-    try:
-        attachment_image_create = AttachmentImageCreate(name=image_name, file_format=save_image_name_format,
-                                                        filesize=filesize, path=rel_save_path)
-    except UploadError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    attachment_image_create = AttachmentImageCreate(name=image_name, file_format=save_image_name_format,
+                                                    filesize=filesize, path=rel_save_path)
     # 将文件信息写入数据库
     attachment_image = await curd.create_attachment_image(uploader=current_user,
                                                           attachment_image_create=attachment_image_create)
@@ -62,11 +59,8 @@ async def upload_file_depends(*, general_permission_verify=Depends(general_permi
     filesize = len(file_content)  # 文件大小,单位字节
     rel_save_path = '/' + str(os.path.relpath(save_file_path, settings.BASE_DIR)).replace('\\', '/')  # 文件保存的相对路径
     # 使用 pydantic 数据模型来验证文件的各个参数是否符合要求
-    try:
-        attachment_file_create = AttachmentFileCreate(name=file_name, file_format=save_file_name_format,
-                                                      filesize=filesize, path=rel_save_path)
-    except UploadError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    attachment_file_create = AttachmentFileCreate(name=file_name, file_format=save_file_name_format,
+                                                    filesize=filesize, path=rel_save_path)
     # 将文件信息写入数据库
     attachment_file = await curd.create_attachment_file(uploader=current_user,
                                                         attachment_file_create=attachment_file_create)

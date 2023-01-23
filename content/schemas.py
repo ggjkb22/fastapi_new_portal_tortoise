@@ -1,12 +1,15 @@
 ## 数据验证模型
-
+import re
 from datetime import datetime
-from typing import Optional,Set
+from typing import Optional, Set, List
 from pydantic import BaseModel,Field,validator,constr,conint
-from .models import ContentStatus
+from content.models import ContentStatus
 from topic.models import CustomTemplate
 from app.utils.xss_defense import xss_defense
+from app.settings import get_settings
 
+
+settings = get_settings()
 
 ##内容类型
 class ContentTypeBase(BaseModel):
@@ -29,40 +32,83 @@ class ContentTypeResponse(ContentTypeBase):
     modify_datetime: datetime
 
 
+class ContentTypeDelete(BaseModel):
+    """删除内容模型的请求体"""
+    content_type_id: conint(ge=1)
+
+
+class ContentTypeModify(ContentTypeCreate):
+    """修改内容模型的请求体"""
+    content_type_id: conint(ge=1)
+
+
+class AllContentTypeResponse(BaseModel):
+    """所有内容类型的数据模型响应类"""
+    total_count: int
+    content_types: List[ContentTypeResponse]
+
+
 ## 内容
 class ContentBase(BaseModel):
     title: constr(max_length=200,min_length=1)
-    status: ContentStatus
+    # status: ContentStatus
     is_top: bool = False
     is_top_datetime: Optional[datetime] = None
     sort_datetime: datetime = datetime.utcnow()
     custom_template: CustomTemplate
     authors: Optional[Set[constr(max_length=15,min_length=1)]] = None
-    attachment_images: Optional[Set[constr(max_length=100,min_length=1)]] = None
-    attachment_files: Optional[Set[constr(max_length=100,min_length=1)]] = None
-    topic: conint(ge=1)
+    attachment_images: Optional[Set[constr(max_length=300,min_length=1)]] = None
+    attachment_files: Optional[Set[constr(max_length=300,min_length=1)]] = None
+    topic_id: conint(ge=1)
     content_types: Optional[Set[conint(ge=1)]] = None
     content_text: str = ''
 
     class Config:
         orm_mode = True
+        schema_extra = {
+            "example": {
+                "title": "测试",
+                "is_top": False,
+                "is_top_datetime": datetime.utcnow(),
+                "sort_datetime": datetime.utcnow(),
+                "custom_template": CustomTemplate.default.value,
+                "authors": set(["aaa","bbb","测试作者1","测试作者2"]),
+                "attachment_images": set(["/media/images/aaa.jpg","/media/images/bbb.jpg"]),
+                "attachment_files": set(["/media/files/aaa.pdf","/media/files/bbb.mp4"]),
+                "topic_id": 1,
+                "content_types": set([1,2,3,4,5]),
+                "content_text": "内容测试亲卫队请问大家看轻微的轻微的轻微的jlksasdjasd_qwhdjkd1276&*^&*^(3jkhas"
+            }
+        }
 
     @validator('is_top_datetime')
     def check_logic(cls,v,values):
         """is_top参数与is_top_datetime参数逻辑错误检查"""
-        if (values['is_top'] and v is not None) or (not values['is_top'] and v is None):
+        bool_v = bool(v)
+        is_top_value = values['is_top']
+        if (is_top_value and bool_v) or (is_top_value is False and bool_v is False):
             return v
         else:
             raise ValueError('is_top参数与is_top_datetime参数逻辑错误')
 
-    @validator('attachment_images','attachment_files')
-    def check_attachment_path(cls,values:Optional[Set[constr(max_length=100,min_length=1)]] = None):
-        """验证封面图与附件的路径格式"""
+    @validator('attachment_images')
+    def check_attachment_images_path(cls,values):
+        """验证封面图(集合)的路径格式"""
         if values is None:
             return values
         for value in values:
-            if not value.startswith('/'):
-                raise ValueError('存在路径参数格式错误')
+            if not re.match(f"^/{settings.MEDIA_BASE_FOLDER_NAME}/images/", value):
+                raise ValueError('图片路径参数格式不符合要求')
+        return values
+
+    @validator('attachment_files')
+    def check_attachment_files_path(cls,values):
+        """验证附件(集合)的路径格式"""
+        if values is None:
+            return values
+        for value in values:
+            if not re.match(f"^/{settings.MEDIA_BASE_FOLDER_NAME}/files/", value):
+                raise ValueError('文件路径参数格式不符合要求')
         return values
     
     @validator('content_text')

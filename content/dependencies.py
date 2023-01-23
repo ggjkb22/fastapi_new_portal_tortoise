@@ -1,31 +1,116 @@
 ## 依赖项
-from fastapi import Depends,HTTPException,status
-from .schemas import ContentTypeCreate,ContentCreate
-from . import curd
+from fastapi import Depends
+from content.schemas import ContentTypeCreate,ContentCreate, ContentTypeDelete, ContentTypeModify
+from content import curd as content_curd
+from content.models import ContentStatus
 from auth.dependencies.general import general_permission_verify_depends
-from auth.models import User
-
+from auth.utils.verify_user_permissions import VerifyUserPermissions
+from auth.models import PermissionLevel
 
 
 ## 内容类型
+# 增
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def create_content_type_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                        content_type_create_data: ContentTypeCreate):
-    """创建内容类型依赖项"""
+                                    content_type_create_data: ContentTypeCreate):
+    """
+    创建内容类型依赖项
+        1.通过全站管理员统一创建
+        2.主要用于前端子站首页的排版展示
+    """
     request, current_user = general_permission_verify
-    try:
-        content_type = await curd.create_content_type(creator=current_user,content_type_create_data=content_type_create_data)
-    except (curd.ContentTypeNotFindException,curd.ContentTypeExistException) as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=e.args[0])
+    content_type = await content_curd.create_content_type(creator=current_user,content_type_create_data=content_type_create_data)
     return content_type
 
 
-## 内容
-async def create_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                content_create_data: ContentCreate):
-    """创建内容依赖项"""
+# 删
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
+async def delete_content_type_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                    delete_content_type_create_data: ContentTypeDelete):
+    """
+    删除内容类型依赖项
+        1.通过全站管理员统一管理
+    """
     request, current_user = general_permission_verify
-    try:
-        content = await curd.create_content(creator=current_user,content_create_data=content_create_data)
-    except (curd.ContentNotFindException,curd.ContentExistException) as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,detail=e.args[0])
+    content_type_delete_res = await content_curd.delete_content_type(delete_content_type_create_data)
+    return content_type_delete_res
+
+
+# 改
+@VerifyUserPermissions(need_permissions={'all_site_permission': 8})
+async def modify_content_type_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                    modify_content_type_create_data: ContentTypeModify):
+    """
+    修改内容类型依赖项
+        1.通过全站管理员统一管理
+    """
+    request, current_user = general_permission_verify
+    content_type_modify_res = await content_curd.modify_content_type(creator=current_user,
+                                                                     modify_content_type_create_data=modify_content_type_create_data)
+    return content_type_modify_res
+
+
+# 查
+async def get_all_content_type_depends():
+    """
+    查看所有内容类型依赖项
+        1.没有做权限限制
+    """
+    all_content_type = await content_curd.get_all_content_type()
+    return all_content_type
+
+
+## 内容
+# 增
+@VerifyUserPermissions(topic_permission_level=PermissionLevel.can_publish.value)
+async def draft_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                topic_data: ContentCreate):
+    """
+    发布内容(草稿)的依赖项
+        1.至少拥有当前栏目的初审权限(等级2)
+    """
+    request, current_user = general_permission_verify
+    content = await content_curd.create_content(creator=current_user, content_create_data=topic_data,
+                                                status=ContentStatus.draft.value)
     return content
+
+
+@VerifyUserPermissions(topic_permission_level=PermissionLevel.can_publish.value)
+async def publish_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                topic_data: ContentCreate):
+    """
+    发布内容(初审)的依赖项
+        1.至少拥有当前栏目的初审权限(等级2)
+    """
+    request, current_user = general_permission_verify
+    content = await content_curd.create_content(creator=current_user, content_create_data=topic_data,
+                                                status=ContentStatus.check_pending.value)
+    return content
+
+
+@VerifyUserPermissions(topic_permission_level=PermissionLevel.can_last_judge.value)
+async def approve_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                topic_data: ContentCreate):
+    """
+    发布内容(终审)的依赖项
+        1.至少拥有当前栏目的终审权限(等级4)
+    """
+    request, current_user = general_permission_verify
+    content = await content_curd.create_content(creator=current_user, content_create_data=topic_data,
+                                                status=ContentStatus.check_approve.value)
+    return content
+
+
+# 删
+
+
+# 改
+
+
+# 查
+async def get_subsite_contents_for_content_type_depends():
+    """
+    获取内容类型对应的某个子站下的内容的依赖项
+        1.不做权限限制
+    """
+    pass

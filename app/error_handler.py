@@ -6,6 +6,8 @@ from auth.curd import group as group_curd
 from subsite import curd as subsite_curd
 from topic import curd as topic_curd
 from content import curd as content_curd
+from attachment.schemas import UploadError
+from attachment import curd as attachment_curd
 
 
 
@@ -18,6 +20,20 @@ def register_app_error_handler(app):
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"detail": "存在数据关联,无法删除该数据"},
+        )
+
+    # pydantic验证器异常
+    @app.exception_handler(ValueError)
+    async def valuerror_exception_handler(request: Request, exc: ValueError):
+        """
+        处理用户未找到异常
+            1.正常Fastapi会自己捕捉到ValueError异常
+            2.但在测试时发现前端直接不传对应的参数时,Pydantic无法捕捉到异常
+            3.所以多加一个全局的ValueError异常捕捉以暂时解决此问题
+        """
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={"detail": str(exc)},
         )
 
     # 用户异常
@@ -123,5 +139,46 @@ def register_app_error_handler(app):
         )
 
     # 上传图片异常
+    @app.exception_handler(attachment_curd.AttachmentImageNotFindException)
+    async def uploadimagenotfind_exception_handler(request: Request, exc: attachment_curd.AttachmentImageNotFindException):
+        """处理上传图片未找到异常"""
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"detail": str(exc)},
+        )
+
+    @app.exception_handler(attachment_curd.AttachmentImageExistException)
+    async def uploadimageexisted_exception_handler(request: Request, exc: attachment_curd.AttachmentImageExistException):
+        """处理上传图片已存在异常"""
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": str(exc)},
+        )
+
 
     # 上传附件异常
+    @app.exception_handler(attachment_curd.AttachmentFileNotFindException)
+    async def uploadfilenotfind_exception_handler(request: Request, exc: attachment_curd.AttachmentFileNotFindException):
+        """处理上传附件未找到异常"""
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={"detail": str(exc)},
+        )
+
+    @app.exception_handler(attachment_curd.AttachmentFileExistException)
+    async def uploadfileexisted_exception_handler(request: Request, exc: attachment_curd.AttachmentFileExistException):
+        """处理上传附件已存在异常"""
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": str(exc)},
+        )
+
+
+    # 上传错误
+    @app.exception_handler(UploadError)
+    async def upload_exception_handler(request: Request, exc: UploadError):
+        """处理上传异常"""
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": str(exc)},
+        )
