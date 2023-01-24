@@ -13,10 +13,8 @@
 
 from datetime import datetime
 from enum import IntEnum, Enum
-from aenum import extend_enum
 from tortoise import fields
 from app.models import AbstractPKModel, MixinTimeFiled, MixinViewCountFiled
-from app.settings import get_settings
 from topic.models import CustomTemplate
 
 
@@ -70,8 +68,7 @@ class Content(AbstractPKModel, MixinTimeFiled, MixinViewCountFiled):
                                                                         description='创建者')
     content_types: fields.ManyToManyRelation['ContentType'] = fields.ManyToManyField('models.ContentType',
                                                                                      on_delete=fields.RESTRICT,
-                                                                                     null=True, related_name='contents',
-                                                                                     through='content_content_with_content_type',
+                                                                                     related_name='contents',
                                                                                      description='内容类型')
     content_text: fields.ReverseRelation['ContentText']  # ContentText 一对一关系
 

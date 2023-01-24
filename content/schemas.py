@@ -2,19 +2,19 @@
 import re
 from datetime import datetime
 from typing import Optional, Set, List
-from pydantic import BaseModel,Field,validator,constr,conint
+from pydantic import BaseModel, Field, validator, constr, conint
 from content.models import ContentStatus
 from topic.models import CustomTemplate
 from app.utils.xss_defense import xss_defense
 from app.settings import get_settings
 
-
 settings = get_settings()
 
-##内容类型
+
+# 内容类型
 class ContentTypeBase(BaseModel):
     """内容类型数据模型基类"""
-    name: constr(max_length=100,min_length=1)
+    name: constr(max_length=100, min_length=1)
 
     class Config:
         orm_mode = True
@@ -48,17 +48,17 @@ class AllContentTypeResponse(BaseModel):
     content_types: List[ContentTypeResponse]
 
 
-## 内容
+# 内容
 class ContentBase(BaseModel):
-    title: constr(max_length=200,min_length=1)
+    title: constr(max_length=200, min_length=1)
     # status: ContentStatus
     is_top: bool = False
     is_top_datetime: Optional[datetime] = None
     sort_datetime: datetime = datetime.utcnow()
     custom_template: CustomTemplate
-    authors: Optional[Set[constr(max_length=15,min_length=1)]] = None
-    attachment_images: Optional[Set[constr(max_length=300,min_length=1)]] = None
-    attachment_files: Optional[Set[constr(max_length=300,min_length=1)]] = None
+    authors: Optional[Set[constr(max_length=15, min_length=1)]] = None
+    attachment_images: Optional[Set[constr(max_length=300, min_length=1)]] = None
+    attachment_files: Optional[Set[constr(max_length=300, min_length=1)]] = None
     topic_id: conint(ge=1)
     content_types: Optional[Set[conint(ge=1)]] = None
     content_text: str = ''
@@ -69,20 +69,20 @@ class ContentBase(BaseModel):
             "example": {
                 "title": "测试",
                 "is_top": False,
-                "is_top_datetime": datetime.utcnow(),
-                "sort_datetime": datetime.utcnow(),
+                "is_top_datetime": datetime.now(),
+                "sort_datetime": datetime.now(),
                 "custom_template": CustomTemplate.default.value,
-                "authors": set(["aaa","bbb","测试作者1","测试作者2"]),
-                "attachment_images": set(["/media/images/aaa.jpg","/media/images/bbb.jpg"]),
-                "attachment_files": set(["/media/files/aaa.pdf","/media/files/bbb.mp4"]),
+                "authors": set(["aaa", "bbb", "测试作者1", "测试作者2"]),
+                "attachment_images": set(["/media/images/aaa.jpg", "/media/images/bbb.jpg"]),
+                "attachment_files": set(["/media/files/aaa.pdf", "/media/files/bbb.mp4"]),
                 "topic_id": 1,
-                "content_types": set([1,2,3,4,5]),
+                "content_types": set([1, 2, 3, 4, 5]),
                 "content_text": "内容测试亲卫队请问大家看轻微的轻微的轻微的jlksasdjasd_qwhdjkd1276&*^&*^(3jkhas"
             }
         }
 
     @validator('is_top_datetime')
-    def check_logic(cls,v,values):
+    def check_logic(cls, v, values):
         """is_top参数与is_top_datetime参数逻辑错误检查"""
         bool_v = bool(v)
         is_top_value = values['is_top']
@@ -92,7 +92,7 @@ class ContentBase(BaseModel):
             raise ValueError('is_top参数与is_top_datetime参数逻辑错误')
 
     @validator('attachment_images')
-    def check_attachment_images_path(cls,values):
+    def check_attachment_images_path(cls, values):
         """验证封面图(集合)的路径格式"""
         if values is None:
             return values
@@ -102,7 +102,7 @@ class ContentBase(BaseModel):
         return values
 
     @validator('attachment_files')
-    def check_attachment_files_path(cls,values):
+    def check_attachment_files_path(cls, values):
         """验证附件(集合)的路径格式"""
         if values is None:
             return values
@@ -110,9 +110,9 @@ class ContentBase(BaseModel):
             if not re.match(f"^/{settings.MEDIA_BASE_FOLDER_NAME}/files/", value):
                 raise ValueError('文件路径参数格式不符合要求')
         return values
-    
+
     @validator('content_text')
-    def check_xss(cls,value: str):
+    def check_xss(cls, value: str):
         """XSS防御"""
         if not xss_defense(value):
             raise ValueError('存在XSS风险')
@@ -127,6 +127,6 @@ class ContentCreate(ContentBase):
 class ContentResponse(ContentBase):
     """内容数据模型响应类"""
     id: int
+    content_types: Optional[List[ContentTypeResponse]] = None
     create_datetime: datetime
     modify_datetime: datetime
-

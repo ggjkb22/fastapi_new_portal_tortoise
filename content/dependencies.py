@@ -1,6 +1,6 @@
-## 依赖项
+# 依赖项
 from fastapi import Depends
-from content.schemas import ContentTypeCreate,ContentCreate, ContentTypeDelete, ContentTypeModify
+from content.schemas import ContentTypeCreate, ContentCreate, ContentTypeDelete, ContentTypeModify
 from content import curd as content_curd
 from content.models import ContentStatus
 from auth.dependencies.general import general_permission_verify_depends
@@ -8,25 +8,26 @@ from auth.utils.verify_user_permissions import VerifyUserPermissions
 from auth.models import PermissionLevel
 
 
-## 内容类型
+# 内容类型
 # 增
 @VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def create_content_type_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                    content_type_create_data: ContentTypeCreate):
+                                      content_type_create_data: ContentTypeCreate):
     """
     创建内容类型依赖项
         1.通过全站管理员统一创建
         2.主要用于前端子站首页的排版展示
     """
     request, current_user = general_permission_verify
-    content_type = await content_curd.create_content_type(creator=current_user,content_type_create_data=content_type_create_data)
+    content_type = await content_curd.create_content_type(creator=current_user,
+                                                          content_type_create_data=content_type_create_data)
     return content_type
 
 
 # 删
 @VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def delete_content_type_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                    delete_content_type_create_data: ContentTypeDelete):
+                                      delete_content_type_create_data: ContentTypeDelete):
     """
     删除内容类型依赖项
         1.通过全站管理员统一管理
@@ -39,7 +40,7 @@ async def delete_content_type_depends(*, general_permission_verify=Depends(gener
 # 改
 @VerifyUserPermissions(need_permissions={'all_site_permission': 8})
 async def modify_content_type_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                    modify_content_type_create_data: ContentTypeModify):
+                                      modify_content_type_create_data: ContentTypeModify):
     """
     修改内容类型依赖项
         1.通过全站管理员统一管理
@@ -60,7 +61,7 @@ async def get_all_content_type_depends():
     return all_content_type
 
 
-## 内容
+# 内容
 # 增
 @VerifyUserPermissions(topic_permission_level=PermissionLevel.can_publish.value)
 async def draft_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
@@ -77,7 +78,7 @@ async def draft_content_depends(*, general_permission_verify=Depends(general_per
 
 @VerifyUserPermissions(topic_permission_level=PermissionLevel.can_publish.value)
 async def publish_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                topic_data: ContentCreate):
+                                  topic_data: ContentCreate):
     """
     发布内容(初审)的依赖项
         1.至少拥有当前栏目的初审权限(等级2)
@@ -90,7 +91,7 @@ async def publish_content_depends(*, general_permission_verify=Depends(general_p
 
 @VerifyUserPermissions(topic_permission_level=PermissionLevel.can_last_judge.value)
 async def approve_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                topic_data: ContentCreate):
+                                  topic_data: ContentCreate):
     """
     发布内容(终审)的依赖项
         1.至少拥有当前栏目的终审权限(等级4)
@@ -102,8 +103,17 @@ async def approve_content_depends(*, general_permission_verify=Depends(general_p
 
 
 # 删
-
-
+@VerifyUserPermissions(topic_permission_level=PermissionLevel.can_publish.value)
+async def delete_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                 ):
+    """
+    删除内容的依赖项
+        1.至少拥有当前栏目的初审权限(等级2)
+        2.草稿状态下会被直接删除
+        3.初审和终审状态下都会被放入回收站,在子站设置中的回收站清空时间时定期删除
+    """
+    request, current_user = general_permission_verify
+    await content_curd.delete_content()
 # 改
 
 

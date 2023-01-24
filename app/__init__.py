@@ -32,7 +32,6 @@ def get_app() -> FastAPI:
 
     # 注册应用路由
     register_app_router(app)
-    
 
     # 挂载静态文件路由(用于下载文件)
     init_media_folder()
@@ -48,7 +47,7 @@ def get_app() -> FastAPI:
         # 创建redis连接池
         app.state.redis = await connect_redis_pool(1)
         # subsite_topics 的数据需要用哦那个pickle 进行二进制化,所以不允许aioredis自己解码(decode_responses为False)
-        app.state.subsite_topics_redis = await connect_redis_pool(2,decode_responses=False)
+        app.state.subsite_topics_redis = await connect_redis_pool(2, decode_responses=False)
         print('redis连接池创建成功')
 
     # 服务关闭函数
@@ -57,5 +56,5 @@ def get_app() -> FastAPI:
         # 关闭redis连接池
         await app.state.redis.close()
         print('redis连接池关闭成功')
-        
+
     return app

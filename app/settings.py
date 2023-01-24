@@ -8,7 +8,7 @@ from ipaddress import ip_address
 
 class Settings(BaseSettings):
     # 服务IP与端口
-    SERVER_HOST: str = '127.0.0.1'
+    SERVER_HOST: str = '0.0.0.0'
     SERVER_PORT: int = 59999
 
     # 初始管理员账号密码
