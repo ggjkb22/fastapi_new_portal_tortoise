@@ -103,7 +103,7 @@ async def approve_content_depends(*, general_permission_verify=Depends(general_p
 
 
 # 删
-@VerifyUserPermissions(topic_permission_level=PermissionLevel.can_publish.value)
+@VerifyUserPermissions(topic_permission_level=PermissionLevel.can_publish.value, cntent_topic_permission=True)
 async def delete_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                  ):
     """
