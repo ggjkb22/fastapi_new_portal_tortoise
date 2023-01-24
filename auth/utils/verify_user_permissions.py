@@ -8,7 +8,6 @@ from topic import curd as topic_curd
 from topic.models import Topic
 from content import curd as content_curd
 from content.models import Content
-from auth.models import PermissionLevel
 
 
 # 权限检查
@@ -80,8 +79,12 @@ class VerifyUserPermissions:
             await self._update_need_permissions_according_topic()
             # 验证用户权限
             check_success = self._check_need_permissions()
+            # 当cntent_topic_permission为真时,检查内容创建者与请求者是否相同,如果相同,则直接允许操作
+            is_content_creator = False
+            if self._cntent_topic_permission:
+                is_content_creator = await self._check_currentuser_is_creator()
             # 如果权限不足,则返回权限不足的响应
-            if not check_success:
+            if not check_success and not is_content_creator:
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='当前用户权限不足')
             tmp_func_res = await func(*args, **kwargs)
             return tmp_func_res
@@ -125,11 +128,11 @@ class VerifyUserPermissions:
             # 检查依赖中的 topic_id 或 topic_prefix_path 参数是否存在
             topic_id = self.this_request_kwargs.get('topic_id')
             topic_prefix_path = self.this_request_kwargs.get('topic_prefix_path')
-            # 如果 cntent_topic_permission 为真, 则使用content_id查到的内容实例进行对应的topic_id的查找
+            # 如果 cntent_topic_permission 为True, 则使用content_id查到的内容实例进行对应的topic_id的查找
             if self._cntent_topic_permission:
-                topic_id = self._check_content_topic_permission()
+                topic_id = await self._get_content_topic()
+            # 如果 topic_id 或 topic_prefix_path 不存在,则检查依赖中的 topic_data 参数中的topic_id是否存在
             if topic_id is None and topic_prefix_path is None:
-                # 如果 topic_id 或 topic_prefix_path 不存在,则检查依赖中的 topic_data 参数中的topic_id是否存在
                 topic_data = self.this_request_kwargs.get('topic_data')
                 if topic_data is None:
                     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='topic缺少必要的查询参数')
@@ -149,11 +152,8 @@ class VerifyUserPermissions:
             # 更新所需权限(要新建一个实例变量,不要直接修改)
             self.need_permissions = permission_dict_mix(self.need_permissions, toopic_permissions, permission_check=True)
 
-    async def _check_content_topic_permission(self):
-        """
-        返回内容对应的topic_id 并进一步检查是否满足权限要求
-            1.依托于topic_permission_level, 并对操作者与内容创建者进行检查
-        """
+    async def _get_content_topic(self):
+        """返回内容对应的topic_id"""
         # 如果 cntent_topic_permission 为真, 则使用content_id查到的内容实例进行对应的topic_id的查找
         if self._cntent_topic_permission:
             content_id = self.this_request_kwargs.get('content_id')
@@ -166,28 +166,22 @@ class VerifyUserPermissions:
                     raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='content缺少必要的查询参数')
                 content_id = content_data.content_id
             # 查找Content的内容创建者
-            content: Content = await content_curd.get_content(content_id=content_id)
-            tmp_content_creator = await content.creator.first()
+            self.content: Content = await content_curd.get_content(content_id=content_id)
+            # 查找content的topic
+            tmp_topic: Topic = await self.content.topic.first()
+            topic_id = tmp_topic.id
+            return topic_id
+
+    async def _check_currentuser_is_creator(self):
+        """
+        当 cntent_topic_permission 为真时,验证当前请求用户是否是该内容的创建者
+            1.如果当前用户没有有对应栏目的终审权限,则需要是内容创建者才可以操作内容
+        """
+        if self._cntent_topic_permission:
+            tmp_content_creator = await self.content.creator.first()
             content_creator_id = tmp_content_creator.id
             current_user_id = self.current_user.id
-            # 查找content的topic
-            tmp_topic: Topic = await content.topic.first()
-            topic_id = tmp_topic.id
-            # 找出topic的权限名称
-            tmp_topic_permission = await tmp_topic.permission.first()
-            tmp_topic_permission_codename = tmp_topic_permission.codename
-            user_topic_permission_level = self.user_permissions.get(tmp_topic_permission_codename)
-            if user_topic_permission_level and user_topic_permission_level > PermissionLevel.can_last_judge.value:
-                # 如果当前用户有对应栏目的终审权限,则不需要是内容创建者也可以删除内容
-                return topic_id
-            elif current_user_id == content_creator_id:
-                # 如果当前用户没有有对应栏目的终审权限,则需要是内容创建者才可以删除内容
-                return topic_id
-            else:
-                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='当前用户权限不足')
-
-
-
+            return current_user_id == content_creator_id
 
     def _get_need_permissions_superset_dict(self):
         """

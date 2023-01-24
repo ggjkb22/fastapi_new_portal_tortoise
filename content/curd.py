@@ -3,10 +3,10 @@
 from typing import Optional
 from tortoise.expressions import Q, F
 from tortoise.transactions import atomic
-from content.models import ContentType, Content, ContentText
+from content.models import ContentType, Content, ContentText, ContentStatus
 from content.schemas import ContentTypeCreate, ContentCreate, ContentTypeDelete, ContentTypeModify, \
-    AllContentTypeResponse
-from auth.models import Permission, User
+    AllContentTypeResponse, ContentModify , ContentDelete
+from auth.models import User
 from topic import curd as topic_curd
 from subsite import curd as subsite_curd
 
@@ -53,7 +53,8 @@ async def create_content_type(creator: User, content_type_create_data: ContentTy
     # 检查ContentType是否已存在
     if await get_content_type(content_type_name=content_type_create_data.name):
         raise ContentTypeExistException("该内容类型的名称已存在")
-    content_type = await ContentType.create(creator=creator, name=content_type_create_data.name)
+    content_type = await ContentType.create(creator=creator, name=content_type_create_data.name, 
+                                            description=content_type_create_data.description)
     return content_type
 
 
@@ -81,6 +82,7 @@ async def modify_content_type(creator: User, modify_content_type_create_data: Co
     # 如果存在则开始修改该内容类型
     content_type.creator = creator
     content_type.name = modify_content_type_create_data.name
+    content_type.description = modify_content_type_create_data.description
     await content_type.save()
     return content_type
 
@@ -125,21 +127,23 @@ async def create_content(creator: User, content_create_data: ContentCreate, stat
                                                                                   set) else None
     attachment_files = list(content_create_data.attachment_files) if isinstance(content_create_data.attachment_files,
                                                                                 set) else None
+    authors = list(content_create_data.authors) if isinstance(content_create_data.authors,set) else None                                                               
     content = await Content.create(creator=creator, title=content_create_data.title,
                                    status=status, is_top=content_create_data.is_top,
                                    is_top_datetime=content_create_data.is_top_datetime,
                                    sort_datetime=content_create_data.sort_datetime,
                                    custom_template=content_create_data.custom_template,
-                                   authors=list(content_create_data.authors),
+                                   authors=authors,
                                    attachment_images=attachment_images, attachment_files=attachment_files,
                                    topic=topic)
-    # 检查content_type是否已存在
+    # 插入指定的 content_type
     content_type_id_list = [f"Q(id={content_type_id})" for content_type_id in content_create_data.content_types]
     if content_type_id_list:
         content_type_id_list_str = ' | '.join(content_type_id_list)
         content_types = await ContentType.filter(eval(content_type_id_list_str)).all()
         for content_type in content_types:
             await content.content_types.add(content_type)
+    # 生成 content_text
     content_text = await ContentText.create(text=content_create_data.content_text, content=content)
     result = {
         'id': content.id,
@@ -160,7 +164,89 @@ async def create_content(creator: User, content_create_data: ContentCreate, stat
     }
     return result
 
+
 # 删
+@atomic()
+async def soft_delete_content(content_data: ContentDelete):
+    """
+    删除内容(软删除)
+        1.草稿状态下直接删除
+    """
+    content = await get_content(content_id=content_data.content_id)
+    if content is None:
+        raise ContentNotFindException("该栏目内容不存在")
+    # 草稿状态下直接从数据库中删除
+    if content.status == ContentStatus.draft.value:
+        await content.delete()
+    else:
+        content.status = ContentStatus.recycle_bin.value
+        await content.save()
+    return True
+
+
+@atomic()
+async def delete_content(content_data: ContentDelete):
+    """删除内容(数据库中删除)"""
+    content = await get_content(content_id=content_data.content_id)
+    if content is None:
+        raise ContentNotFindException("该栏目内容不存在")
+    await content.delete()
+    return True
 
 
 # 改
+@atomic()
+async def modify_content(content_data: ContentModify):
+    """修改内容"""
+    content: Content = await get_content(content_id=content_data.content_id)
+    if content is None:
+        raise ContentNotFindException("该栏目内容不存在")
+    # 修改内容的附件
+    attachment_images = list(content_data.attachment_images) if isinstance(content_data.attachment_images,
+                                                                            set) else None
+    attachment_files = list(content_data.attachment_files) if isinstance(content_data.attachment_files,
+                                                                            set) else None
+    authors = list(content_data.authors) if isinstance(content_data.authors,set) else None                                                                            
+    # 清空并插入指定的 content_type
+    await content.content_types.clear()
+    content_type_id_list = [f"Q(id={content_type_id})" for content_type_id in content_data.content_types]
+    if content_type_id_list:
+        content_type_id_list_str = ' | '.join(content_type_id_list)
+        content_types = await ContentType.filter(eval(content_type_id_list_str)).all()
+        for content_type in content_types:
+            await content.content_types.add(content_type)
+    # 修改 content_text
+    content_text: ContentText = await content.content_text.first()
+    content_text.text = content_data.content_text
+    await content_text.save()
+    # 更新content 的其他信息
+    content.title = content_data.title
+    content.is_top = content_data.is_top
+    content.is_top_datetime = content_data.is_top_datetime
+    content.sort_datetime = content_data.sort_datetime
+    content.custom_template = content_data.custom_template
+    content.authors = authors
+    content.attachment_images = attachment_images
+    content.attachment_files = attachment_files
+    await content.save()
+    # 获取一下topic用于返回结果
+    topic = await content.topic.first()
+    result = {
+        'id': content.id,
+        'title': content.title,
+        'status': content.status,
+        'is_top': content.is_top,
+        'is_top_datetime': content.is_top_datetime,
+        'sort_datetime': content.sort_datetime,
+        'custom_template': content.custom_template,
+        'authors': content.authors,
+        'attachment_images': content.attachment_images,
+        'attachment_files': content.attachment_files,
+        'topic_id': topic.id,
+        'content_types': content_types,
+        'content_text': content_text.text,
+        'create_datetime': content.create_datetime,
+        'modify_datetime': content.modify_datetime,
+    }
+    return result
+

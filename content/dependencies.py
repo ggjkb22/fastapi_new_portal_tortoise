@@ -1,6 +1,7 @@
 # 依赖项
 from fastapi import Depends
-from content.schemas import ContentTypeCreate, ContentCreate, ContentTypeDelete, ContentTypeModify
+from content.schemas import ContentTypeCreate, ContentCreate, ContentTypeDelete, ContentTypeModify, ContentDelete,\
+    ContentModify
 from content import curd as content_curd
 from content.models import ContentStatus
 from auth.dependencies.general import general_permission_verify_depends
@@ -103,18 +104,41 @@ async def approve_content_depends(*, general_permission_verify=Depends(general_p
 
 
 # 删
-@VerifyUserPermissions(topic_permission_level=PermissionLevel.can_publish.value, cntent_topic_permission=True)
-async def delete_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                 ):
+@VerifyUserPermissions(topic_permission_level=PermissionLevel.can_last_judge.value, cntent_topic_permission=True)
+async def soft_delete_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                content_data:ContentDelete):
     """
-    删除内容的依赖项
-        1.至少拥有当前栏目的初审权限(等级2)
+    删除内容(软删除)的依赖项
+        1.至少拥有当前栏目的初审权限(等级4)或是自己创建的
         2.草稿状态下会被直接删除
         3.初审和终审状态下都会被放入回收站,在子站设置中的回收站清空时间时定期删除
     """
     request, current_user = general_permission_verify
-    await content_curd.delete_content()
+    delete_content_res = await content_curd.soft_delete_content(content_data)
+    return delete_content_res
+
+
+@VerifyUserPermissions(topic_permission_level=PermissionLevel.can_last_judge.value, cntent_topic_permission=True)
+async def delete_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                content_data:ContentDelete):
+    """
+    删除内容(数据库删除)
+        1.至少拥有当前栏目的初审权限(等级4)
+        2.草稿状态下会被直接删除
+        3.初审和终审状态下都会被放入回收站,在子站设置中的回收站清空时间时定期删除
+    """
+    request, current_user = general_permission_verify
+    delete_content_res = await content_curd.delete_content(content_data)
+    return delete_content_res
+
 # 改
+@VerifyUserPermissions(topic_permission_level=PermissionLevel.can_last_judge.value, cntent_topic_permission=True)
+async def modify_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
+                                content_data: ContentModify):
+    """修改内容的依赖项"""
+    request, current_user = general_permission_verify
+    modify_res = await content_curd.modify_content(content_data)
+    return modify_res
 
 
 # 查

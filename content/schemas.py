@@ -15,6 +15,7 @@ settings = get_settings()
 class ContentTypeBase(BaseModel):
     """内容类型数据模型基类"""
     name: constr(max_length=100, min_length=1)
+    description: Optional[str] = Field(default=None, max_length=300)
 
     class Config:
         orm_mode = True
@@ -59,27 +60,11 @@ class ContentBase(BaseModel):
     authors: Optional[Set[constr(max_length=15, min_length=1)]] = None
     attachment_images: Optional[Set[constr(max_length=300, min_length=1)]] = None
     attachment_files: Optional[Set[constr(max_length=300, min_length=1)]] = None
-    topic_id: conint(ge=1)
     content_types: Optional[Set[conint(ge=1)]] = None
     content_text: str = ''
 
     class Config:
         orm_mode = True
-        schema_extra = {
-            "example": {
-                "title": "测试",
-                "is_top": False,
-                "is_top_datetime": datetime.now(),
-                "sort_datetime": datetime.now(),
-                "custom_template": CustomTemplate.default.value,
-                "authors": set(["aaa", "bbb", "测试作者1", "测试作者2"]),
-                "attachment_images": set(["/media/images/aaa.jpg", "/media/images/bbb.jpg"]),
-                "attachment_files": set(["/media/files/aaa.pdf", "/media/files/bbb.mp4"]),
-                "topic_id": 1,
-                "content_types": set([1, 2, 3, 4, 5]),
-                "content_text": "内容测试亲卫队请问大家看轻微的轻微的轻微的jlksasdjasd_qwhdjkd1276&*^&*^(3jkhas"
-            }
-        }
 
     @validator('is_top_datetime')
     def check_logic(cls, v, values):
@@ -121,12 +106,57 @@ class ContentBase(BaseModel):
 
 class ContentCreate(ContentBase):
     """内容数据模型响应类"""
-    pass
+    topic_id: conint(ge=1)
 
+    class Config:
+        orm_mode = True
+        schema_extra = {
+            "example": {
+                "title": "测试",
+                "is_top": False,
+                "is_top_datetime": datetime.now(),
+                "sort_datetime": datetime.now(),
+                "custom_template": CustomTemplate.default.value,
+                "authors": set(["aaa", "bbb", "测试作者1", "测试作者2"]),
+                "attachment_images": set(["/media/images/aaa.jpg", "/media/images/bbb.jpg"]),
+                "attachment_files": set(["/media/files/aaa.pdf", "/media/files/bbb.mp4"]),
+                "topic_id": 1,
+                "content_types": set([1, 2, 3, 4, 5]),
+                "content_text": "内容测试亲卫队请问大家看轻微的轻微的轻微的jlksasdjasd_qwhdjkd1276&*^&*^(3jkhas"
+            }
+        }
 
-class ContentResponse(ContentBase):
+class ContentResponse(ContentCreate):
     """内容数据模型响应类"""
     id: int
     content_types: Optional[List[ContentTypeResponse]] = None
     create_datetime: datetime
     modify_datetime: datetime
+
+
+class ContentDelete(BaseModel):
+    """删除内容的请求体"""
+    content_id: conint(ge=1)
+
+
+class ContentModify(ContentBase):
+    """修改内容的请求体"""
+    content_id: conint(ge=1)
+
+    class Config:
+        orm_mode = True
+        schema_extra = {
+            "example": {
+                "content_id": 1,
+                "title": "测试",
+                "is_top": False,
+                "is_top_datetime": datetime.now(),
+                "sort_datetime": datetime.now(),
+                "custom_template": CustomTemplate.default.value,
+                "authors": set(["aaa", "bbb", "测试作者1", "测试作者2"]),
+                "attachment_images": set(["/media/images/aaa.jpg", "/media/images/bbb.jpg"]),
+                "attachment_files": set(["/media/files/aaa.pdf", "/media/files/bbb.mp4"]),
+                "content_types": set([1, 2, 3, 4, 5]),
+                "content_text": "内容测试亲卫队请问大家看轻微的轻微的轻微的jlksasdjasd_qwhdjkd1276&*^&*^(3jkhas"
+            }
+        }

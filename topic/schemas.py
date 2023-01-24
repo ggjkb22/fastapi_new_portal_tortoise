@@ -47,6 +47,7 @@ class TopicCreate(TopicBase):
 class TopicResponse(TopicBase):
     """站点栏目数据模型响应类"""
     id: int
+    parent_topic: Optional[conint(ge=1)] = None
     create_datetime: datetime
     modify_datetime: datetime
 
@@ -67,6 +68,7 @@ class SubSiteTopicResponse(BaseModel):
     title: constr(max_length=50, min_length=1)
     prefix_path: str = Field(default=..., max_length=100, min_length=1, regex='^[A-Za-z0-9\-]+$')
     subtopics: Optional[List['SubSiteTopicResponse']]
+
 
 class SubSiteTopicsResponse(BaseModel):
     """子站的所有栏目的响应模型"""

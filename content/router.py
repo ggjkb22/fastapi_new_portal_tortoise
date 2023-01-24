@@ -4,7 +4,8 @@ from typing import Dict, List
 from fastapi import APIRouter, Depends
 from content.dependencies import create_content_type_depends, delete_content_type_depends, \
     modify_content_type_depends, get_all_content_type_depends, get_subsite_contents_for_content_type_depends, \
-    draft_content_depends, publish_content_depends, approve_content_depends, delete_content_depends
+    draft_content_depends, publish_content_depends, approve_content_depends, soft_delete_content_depends, \
+    delete_content_depends, modify_content_depends
 from content.models import ContentType, Content
 from content.schemas import ContentTypeResponse, ContentResponse, AllContentTypeResponse
 
@@ -84,17 +85,33 @@ async def approve_content_route(content: Dict = Depends(approve_content_depends)
 
 
 # 删
-@content_router.delete('/delete-content/', summary='删除内容')
-async def delete_content_route(delete_content_res: Dict = Depends(delete_content_depends)):
+@content_router.delete('/soft-delete-content/', summary='删除内容(软删除)')
+async def soft_delete_content_route(delete_content_res: bool = Depends(soft_delete_content_depends)):
     """
-    删除内容
-        1.至少拥有当前栏目的初审权限(等级2)
+    删除内容(软删除)
+        1.至少拥有当前栏目的初审权限(等级4)或是自己创建的
         2.草稿状态下会被直接删除
         3.初审和终审状态下都会被放入回收站,在子站设置中的回收站清空时间时定期删除
     """
     return delete_content_res
 
+
+@content_router.delete('/delete-content/', summary='删除内容(数据库删除)')
+async def delete_content_route(delete_content_res: bool = Depends(delete_content_depends)):
+    """
+    删除内容(数据库删除)
+        1.至少拥有当前栏目的初审权限(等级4)
+        2.草稿状态下会被直接删除
+        3.初审和终审状态下都会被放入回收站,在子站设置中的回收站清空时间时定期删除
+    """
+    return delete_content_res
+
+
 # 改
+@content_router.put('/modify-content/', summary='修改内容', response_model=ContentResponse)
+async def modify_content_route(modify_content_res: bool = Depends(modify_content_depends)):
+    """修改内容"""
+    return modify_content_res
 
 
 # 查

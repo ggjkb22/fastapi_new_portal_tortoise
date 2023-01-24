@@ -77,7 +77,7 @@ async def get_topic_info(topic_id: Optional[int] = None, topic_prefix_path: Opti
         raise TopicNotFindException("该子站栏目不存在")
     topic_text: TopicText = await topic.topic_text.first()
     topic_subsite = await topic.subsite.first()
-    topic_parent = await topic.parent_topic.first()
+    topic_parent = await topic.parent_topic
     if topic_parent:
         topic_parent_id = topic_parent.id
     else:

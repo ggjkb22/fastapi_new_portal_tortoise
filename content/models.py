@@ -67,9 +67,9 @@ class Content(AbstractPKModel, MixinTimeFiled, MixinViewCountFiled):
                                                                         null=False, related_name='contents',
                                                                         description='创建者')
     content_types: fields.ManyToManyRelation['ContentType'] = fields.ManyToManyField('models.ContentType',
-                                                                                     on_delete=fields.RESTRICT,
-                                                                                     related_name='contents',
-                                                                                     description='内容类型')
+                                                                        related_name='contents',
+                                                                        through='content_content_with_content_type',
+                                                                        description='内容类型')
     content_text: fields.ReverseRelation['ContentText']  # ContentText 一对一关系
 
     class Meta:
@@ -99,10 +99,11 @@ class ContentType(AbstractPKModel, MixinTimeFiled):
         2.内容类型可用于前端进行特定区域展示
     """
     name = fields.CharField(max_length=100, null=False, unique=True, description='内容类型名称')
+    description = fields.CharField(max_length=300, null=True, description='备注')
     creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User', on_delete=fields.RESTRICT,
                                                                         null=False, related_name='content_types',
                                                                         description='创建者')
-    contents: fields.ManyToManyRelation['Content']  # 与Content多对多关系
+    contents: fields.ManyToManyRelation['Content']
 
     class Meta:
         table = 'content_content_type'
