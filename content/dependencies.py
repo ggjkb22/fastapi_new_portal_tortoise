@@ -1,10 +1,11 @@
 # 依赖项
-from fastapi import Depends
+from typing import Optional
+from fastapi import Depends, Query
 from content.schemas import ContentTypeCreate, ContentCreate, ContentTypeDelete, ContentTypeModify, ContentDelete,\
     ContentModify
 from content import curd as content_curd
 from content.models import ContentStatus
-from auth.dependencies.general import general_permission_verify_depends
+from auth.dependencies.general import general_permission_verify_depends, general_paging_depends
 from auth.utils.verify_user_permissions import VerifyUserPermissions
 from auth.models import PermissionLevel
 
@@ -131,6 +132,7 @@ async def delete_content_depends(*, general_permission_verify=Depends(general_pe
     delete_content_res = await content_curd.delete_content(content_data)
     return delete_content_res
 
+
 # 改
 @VerifyUserPermissions(topic_permission_level=PermissionLevel.can_last_judge.value, cntent_topic_permission=True)
 async def modify_content_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
@@ -142,9 +144,16 @@ async def modify_content_depends(*, general_permission_verify=Depends(general_pe
 
 
 # 查
-async def get_subsite_contents_for_content_type_depends():
+async def get_subsite_contents_for_content_type_depends(paging_data=Depends(general_paging_depends),
+                                                        subsite_id: Optional[int] = Query(default=None, ge=1, title='子站ID'),
+                                                        subsite_prefix_path: Optional[str] = Query(default=None, max_length=80, min_length=1, regex='^[A-Za-z0-9\-]+$', title='子站前缀'),
+                                                        content_type_id: int = Query(default=..., ge=1, title='内容类型ID')):
     """
-    获取内容类型对应的某个子站下的内容的依赖项
+    获取内容类型对应的某个子站下的内容的依赖项(分页)
         1.不做权限限制
     """
-    pass
+    page, limit = paging_data['page'], paging_data['limit']
+    subsite_contents_for_content_type_res = await content_curd.get_subsite_contents_for_content_type(page=page, limit=limit, subsite_id=subsite_id,
+                                                            subsite_prefix_path=subsite_prefix_path,
+                                                            content_type_id=content_type_id)
+    return subsite_contents_for_content_type_res                                                            

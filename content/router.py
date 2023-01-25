@@ -7,7 +7,7 @@ from content.dependencies import create_content_type_depends, delete_content_typ
     draft_content_depends, publish_content_depends, approve_content_depends, soft_delete_content_depends, \
     delete_content_depends, modify_content_depends
 from content.models import ContentType, Content
-from content.schemas import ContentTypeResponse, ContentResponse, AllContentTypeResponse
+from content.schemas import ContentTypeResponse, ContentResponse, AllContentTypeResponse, ContentsResponse
 
 # 内容相关路由
 content_router = APIRouter()
@@ -115,11 +115,10 @@ async def modify_content_route(modify_content_res: bool = Depends(modify_content
 
 
 # 查
-@content_router.get('/get-subsite-contents-for-content-type/', summary='获取内容类型对应的某个子站下的内容')
-async def get_subsite_contents_for_content_type_route(
-        subsite_contents_for_content_type=Depends(get_subsite_contents_for_content_type_depends)):
+@content_router.get('/get-subsite-contents-for-content-type/', summary='获取内容类型对应的某个子站下的内容(分页)', response_model=ContentsResponse)
+async def get_subsite_contents_for_content_type_route(subsite_contents_for_content_type_res=Depends(get_subsite_contents_for_content_type_depends)):
     """
-    获取内容类型对应的某个子站下的内容
+    获取内容类型对应的某个子站下的内容(分页)
         1.没有做权限限制
     """
-    return subsite_contents_for_content_type
+    return subsite_contents_for_content_type_res

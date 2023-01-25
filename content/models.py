@@ -48,6 +48,7 @@ class Content(AbstractPKModel, MixinTimeFiled, MixinViewCountFiled):
             1.与内容模型是一对多关系
     """
     title = fields.CharField(max_length=200, null=False, index=True, description='标题')
+    external_link = fields.CharField(max_length=2083, null=True, description='外部链接')
     status = fields.IntEnumField(ContentStatus, null=False, description='状态')
     check_back_reason = fields.CharField(max_length=500, null=True, description='退回修改原因')
     check_back_datetime = fields.DatetimeField(null=True, description='退回修改时间')
@@ -55,11 +56,14 @@ class Content(AbstractPKModel, MixinTimeFiled, MixinViewCountFiled):
     is_top_datetime = fields.DatetimeField(null=True, description='置顶时间')
     check_approve_datetime = fields.DatetimeField(null=True, description='审核通过时间')
     recycle_bin_datetime = fields.DatetimeField(null=True, description='加入回收站时间')
-    sort_datetime = fields.DatetimeField(null=False, default=datetime.utcnow, description='内容排序时间')
+    sort_datetime = fields.DatetimeField(null=False, default=datetime.now, description='内容排序时间')
     custom_template = fields.IntEnumField(CustomTemplate, default=1, description='模板定制类型')
     authors = fields.JSONField(null=True, description='作者')
     attachment_images = fields.JSONField(null=True, description='封面图')
     attachment_files = fields.JSONField(null=True, description='附件')
+    subsite: fields.ForeignKeyRelation['Site'] = fields.ForeignKeyField('models.Site', on_delete=fields.RESTRICT,
+                                                                       null=False, related_name='contents',
+                                                                       description='所属子站')
     topic: fields.ForeignKeyRelation['Topic'] = fields.ForeignKeyField('models.Topic', on_delete=fields.RESTRICT,
                                                                        null=False, related_name='contents',
                                                                        description='所属子站栏目')
@@ -113,3 +117,4 @@ class ContentType(AbstractPKModel, MixinTimeFiled):
 
 from auth.models import User
 from topic.models import Topic
+from subsite.models import Site

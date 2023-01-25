@@ -47,6 +47,7 @@ class TopicCreate(TopicBase):
 class TopicResponse(TopicBase):
     """站点栏目数据模型响应类"""
     id: int
+    prefix_path: str = Field(default=..., max_length=200, min_length=1, regex='^[A-Za-z0-9\-]+$')
     parent_topic: Optional[conint(ge=1)] = None
     create_datetime: datetime
     modify_datetime: datetime
@@ -66,7 +67,7 @@ class SubSiteTopicResponse(BaseModel):
     """子站的单个一级栏目的响应模型"""
     id: int
     title: constr(max_length=50, min_length=1)
-    prefix_path: str = Field(default=..., max_length=100, min_length=1, regex='^[A-Za-z0-9\-]+$')
+    prefix_path: str = Field(default=..., max_length=200, min_length=1, regex='^[A-Za-z0-9\-]+$')
     subtopics: Optional[List['SubSiteTopicResponse']]
 
 

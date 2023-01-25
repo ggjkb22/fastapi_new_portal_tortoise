@@ -25,7 +25,7 @@ class Topic(AbstractPKModel, MixinTimeFiled, MixinViewCountFiled):
         6.parent_topic为空则表示
     """
     title = fields.CharField(max_length=50, null=False, index=True, description='子站栏目名称')
-    prefix_path = fields.CharField(max_length=100, null=False, unique=True, index=True, description='子站栏目路由前缀')
+    prefix_path = fields.CharField(max_length=200, null=False, unique=True, index=True, description='子站栏目路由前缀')
     has_text = fields.BooleanField(default=False, description='是否有内容')
     custom_template = fields.IntEnumField(CustomTemplate, default=1, description='模板定制类型')
     creator: fields.ForeignKeyRelation['User'] = fields.ForeignKeyField('models.User', on_delete=fields.RESTRICT,

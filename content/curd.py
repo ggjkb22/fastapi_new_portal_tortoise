@@ -1,11 +1,12 @@
 # 数据库curd逻辑
 
+from datetime import datetime
 from typing import Optional
 from tortoise.expressions import Q, F
 from tortoise.transactions import atomic
 from content.models import ContentType, Content, ContentText, ContentStatus
 from content.schemas import ContentTypeCreate, ContentCreate, ContentTypeDelete, ContentTypeModify, \
-    AllContentTypeResponse, ContentModify , ContentDelete
+    AllContentTypeResponse, ContentModify , ContentDelete, ContentsResponse
 from auth.models import User
 from topic import curd as topic_curd
 from subsite import curd as subsite_curd
@@ -109,9 +110,23 @@ async def get_content(content_id: Optional[int] = None) -> Optional[Content]:
     return db_query
 
 
-async def get_subsite_contents_for_content_type():
+async def get_subsite_contents_for_content_type(*, page, limit, subsite_id, subsite_prefix_path, content_type_id):
     """获取内容类型对应的某个子站下的内容"""
-    pass
+    content_type = await get_content_type(content_type_id=content_type_id)
+    if content_type is None:
+        raise ContentTypeNotFindException("该内容类型不存在")
+    subsite = await subsite_curd.get_subsite(subsite_id=subsite_id,subsite_prefix_path=subsite_prefix_path)
+    if subsite is None:
+        raise subsite_curd.SubSiteNotFindException("该子站不存在")
+    offset_arg = (page - 1) * limit
+    now_datetime = datetime.now()
+    content_type_contents_filter = content_type.contents.filter(subsite=subsite,status=ContentStatus.check_approve.value,
+                                                                sort_datetime__lte=now_datetime).order_by('-sort_datetime', '-create_datetime', '-modify_datetime')
+    content_type_contents_count = await content_type_contents_filter.count()
+    content_type_contents = await content_type_contents_filter.all().offset(offset_arg).limit(limit)
+    content_type_contents_res = ContentsResponse(total_count=content_type_contents_count,contents=content_type_contents)
+    print(content_type_contents_res)
+    return content_type_contents_res
 
 
 # 增
@@ -122,6 +137,8 @@ async def create_content(creator: User, content_create_data: ContentCreate, stat
     topic = await topic_curd.get_topic(topic_id=content_create_data.topic_id)
     if topic is None:
         raise topic_curd.TopicNotFindException('该子站栏目不存在')
+    # 获取子站栏目所属的子站
+    subsite = await topic.subsite.first()
     # 初始化content
     attachment_images = list(content_create_data.attachment_images) if isinstance(content_create_data.attachment_images,
                                                                                   set) else None
@@ -133,9 +150,9 @@ async def create_content(creator: User, content_create_data: ContentCreate, stat
                                    is_top_datetime=content_create_data.is_top_datetime,
                                    sort_datetime=content_create_data.sort_datetime,
                                    custom_template=content_create_data.custom_template,
-                                   authors=authors,
+                                   authors=authors,external_link=content_create_data.external_link,
                                    attachment_images=attachment_images, attachment_files=attachment_files,
-                                   topic=topic)
+                                   topic=topic,subsite=subsite)
     # 插入指定的 content_type
     content_type_id_list = [f"Q(id={content_type_id})" for content_type_id in content_create_data.content_types]
     if content_type_id_list:
@@ -148,6 +165,7 @@ async def create_content(creator: User, content_create_data: ContentCreate, stat
     result = {
         'id': content.id,
         'title': content.title,
+        'external_link': content.external_link,
         'status': content.status,
         'is_top': content.is_top,
         'is_top_datetime': content.is_top_datetime,
@@ -221,6 +239,7 @@ async def modify_content(content_data: ContentModify):
     await content_text.save()
     # 更新content 的其他信息
     content.title = content_data.title
+    content.external_link = content_data.external_link
     content.is_top = content_data.is_top
     content.is_top_datetime = content_data.is_top_datetime
     content.sort_datetime = content_data.sort_datetime
@@ -234,6 +253,7 @@ async def modify_content(content_data: ContentModify):
     result = {
         'id': content.id,
         'title': content.title,
+        'external_link': content.external_link,
         'status': content.status,
         'is_top': content.is_top,
         'is_top_datetime': content.is_top_datetime,

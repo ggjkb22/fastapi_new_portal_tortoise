@@ -18,6 +18,7 @@ class Site(AbstractPKModel, MixinTimeFiled, MixinViewCountFiled):
                                                                         null=False, related_name='sites',
                                                                         description='创建者')
     topics: fields.ReverseRelation['Topic']
+    contents: fields.ReverseRelation['Content']
     permissions: fields.ReverseRelation['Permission']
 
     class Meta:
@@ -30,4 +31,5 @@ class Site(AbstractPKModel, MixinTimeFiled, MixinViewCountFiled):
 
 
 from topic.models import Topic
+from content.models import Content
 from auth.models import Permission, User

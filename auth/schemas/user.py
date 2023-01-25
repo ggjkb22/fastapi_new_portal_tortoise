@@ -48,7 +48,7 @@ class UserResponse(UserBase):
 class UsersResponse(BaseModel):
     """用户列表响应数据模型"""
     total_count: int
-    result: List[UserResponse]
+    result: Optional[List[UserResponse]] = None
 
 
 class MyselfGroupsResponse(GroupResponse):
@@ -108,4 +108,4 @@ class GroupUserResponse(UserBase):
 class GroupUsersResponse(BaseModel):
     """用户组下的所有用户的数据模型"""
     total_count: int
-    group_users: List[GroupUserResponse]
+    group_users: Optional[List[GroupUserResponse]] = None

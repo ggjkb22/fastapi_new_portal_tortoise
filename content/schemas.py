@@ -2,8 +2,7 @@
 import re
 from datetime import datetime
 from typing import Optional, Set, List
-from pydantic import BaseModel, Field, validator, constr, conint
-from content.models import ContentStatus
+from pydantic import BaseModel, Field, validator, constr, conint, HttpUrl
 from topic.models import CustomTemplate
 from app.utils.xss_defense import xss_defense
 from app.settings import get_settings
@@ -52,10 +51,11 @@ class AllContentTypeResponse(BaseModel):
 # 内容
 class ContentBase(BaseModel):
     title: constr(max_length=200, min_length=1)
+    external_link: Optional[HttpUrl] = None
     # status: ContentStatus
     is_top: bool = False
     is_top_datetime: Optional[datetime] = None
-    sort_datetime: datetime = datetime.utcnow()
+    sort_datetime: Optional[datetime] = None
     custom_template: CustomTemplate
     authors: Optional[Set[constr(max_length=15, min_length=1)]] = None
     attachment_images: Optional[Set[constr(max_length=300, min_length=1)]] = None
@@ -113,6 +113,7 @@ class ContentCreate(ContentBase):
         schema_extra = {
             "example": {
                 "title": "测试",
+                "external_link": "https://www.baidu.com",
                 "is_top": False,
                 "is_top_datetime": datetime.now(),
                 "sort_datetime": datetime.now(),
@@ -149,6 +150,7 @@ class ContentModify(ContentBase):
             "example": {
                 "content_id": 1,
                 "title": "测试",
+                "external_link": "https://www.baidu.com",
                 "is_top": False,
                 "is_top_datetime": datetime.now(),
                 "sort_datetime": datetime.now(),
@@ -160,3 +162,23 @@ class ContentModify(ContentBase):
                 "content_text": "内容测试亲卫队请问大家看轻微的轻微的轻微的jlksasdjasd_qwhdjkd1276&*^&*^(3jkhas"
             }
         }
+
+
+class ContentNonTextResponse(BaseModel):
+    """无内容text的内容的响应类"""
+    title: constr(max_length=200, min_length=1)
+    external_link: Optional[HttpUrl] = None
+    # status: ContentStatus
+    is_top: bool = False
+    is_top_datetime: Optional[datetime] = None
+    sort_datetime: Optional[datetime] = None
+    custom_template: CustomTemplate
+    authors: Optional[Set[constr(max_length=15, min_length=1)]] = None
+    attachment_images: Optional[Set[constr(max_length=300, min_length=1)]] = None
+    attachment_files: Optional[Set[constr(max_length=300, min_length=1)]] = None
+
+
+class ContentsResponse(BaseModel):
+    """内容列表的响应类"""
+    total_count: int
+    contents: Optional[List[ContentNonTextResponse]] = None
