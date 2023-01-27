@@ -7,7 +7,7 @@ from .utils.password import verify_password, generate_password_hash
 
 # 权限等级枚举类型
 class PermissionLevel(IntEnum):
-    can_view = 1  # 可访问子站后台(至少要开了1才能添加子站的栏目权限,初步设计有了子站栏目的权限就自动添加这个子站的1权限)
+    can_view = 1  # 可访问子站后台(只有子站的这个等级权限有用,是用于后台显示可进入管理的网站的)
     can_publish = 2  # 可以在子站发布文章(拥有子站所有栏目的发布文章的权限(初审))
     can_last_judge = 4  # 可以对子站的文章进行终审(可以发布和审核本子站的文章)
     super_admin = 8  # 子站超级管理员(不仅拥有等级4的所有权限,还拥有管理子站配置的权限)

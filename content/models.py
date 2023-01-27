@@ -79,7 +79,7 @@ class Content(AbstractPKModel, MixinTimeFiled, MixinViewCountFiled):
     class Meta:
         table = 'content_content'
         table_description = '子站栏目内容数据模型'
-        ordering = ('is_top', '-is_top_datetime', '-sort_datetime', '-create_datetime', '-modify_datetime')
+        ordering = ('-is_top', '-is_top_datetime', '-sort_datetime', '-create_datetime', '-modify_datetime')
 
 
 class ContentText(AbstractPKModel):

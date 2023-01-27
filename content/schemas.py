@@ -4,6 +4,7 @@ from datetime import datetime
 from typing import Optional, Set, List
 from pydantic import BaseModel, Field, validator, constr, conint, HttpUrl
 from topic.models import CustomTemplate
+from content.models import ContentStatus
 from app.utils.xss_defense import xss_defense
 from app.settings import get_settings
 
@@ -140,6 +141,17 @@ class ContentDelete(BaseModel):
     content_id: conint(ge=1)
 
 
+class ContentCheckApprove(BaseModel):
+    """对内容进行终审的请求体"""
+    content_id: conint(ge=1)
+
+
+class ContentCheckBack(BaseModel):
+    """对内容进行退回的请求体"""
+    content_id: conint(ge=1)
+    back_reason: Optional[constr(max_length=500, min_length=1)] = None
+
+
 class ContentModify(ContentBase):
     """修改内容的请求体"""
     content_id: conint(ge=1)
@@ -166,9 +178,10 @@ class ContentModify(ContentBase):
 
 class ContentNonTextResponse(BaseModel):
     """无内容text的内容的响应类"""
+    id: int
     title: constr(max_length=200, min_length=1)
     external_link: Optional[HttpUrl] = None
-    # status: ContentStatus
+    status: ContentStatus
     is_top: bool = False
     is_top_datetime: Optional[datetime] = None
     sort_datetime: Optional[datetime] = None
@@ -178,7 +191,19 @@ class ContentNonTextResponse(BaseModel):
     attachment_files: Optional[Set[constr(max_length=300, min_length=1)]] = None
 
 
+class ContentNonTextBackGroundResponse(ContentNonTextResponse):
+    """无内容text的内容的后台的响应类"""
+    creator_username: str
+    creator_desc: str
+
+
 class ContentsResponse(BaseModel):
     """内容列表的响应类"""
     total_count: int
     contents: Optional[List[ContentNonTextResponse]] = None
+
+
+class ContentsBackGroundResponse(BaseModel):
+    """内容列表后台的响应类"""
+    total_count: int
+    contents: Optional[List[ContentNonTextBackGroundResponse]] = None

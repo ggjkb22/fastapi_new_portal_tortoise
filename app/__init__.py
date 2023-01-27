@@ -55,6 +55,7 @@ def get_app() -> FastAPI:
     async def shutdown_event():
         # 关闭redis连接池
         await app.state.redis.close()
+        await app.state.subsite_topics_redis.close()
         print('redis连接池关闭成功')
 
     return app

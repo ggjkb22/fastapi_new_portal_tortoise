@@ -32,23 +32,28 @@ class VerifyUserPermissions:
     def __init__(self, need_permissions: Optional[Dict] = None,
                  subsite_permission_level: Optional[int] = None,
                  topic_permission_level: Optional[int] = None,
-                 cntent_topic_permission: bool = False) -> None:
+                 content_topic_permission: bool = False,
+                 content_topic_relevance: bool = False) -> None:
         """
         传入所需的权限及其等级
             1. need_permissions 明确知道需要什么的权限 (静态)
             2. subsite_permission_level 本次请求的相关子站权限等级 (动态), 必须通过 subsite_data 参数来获取 subsite_id
             3. topic_permission_level 本次请求的相关子站栏目权限等级 (动态), 必须通过 topic_data 参数来获取 topic_id
-            4. cntent_topic_permission 本次请求的子站栏目内容权限, 依托于topic_permission_level, 并进一步检查是否满足权限要求
-            5. user_permissions 用户拥有的权限
-        ****6.非常重要的一点：
-            装饰器的 __init__ 只会在开启服务时运行一次,因此__init__里面的带下划线_的实例变量不要用任何办法去修改它,
-            否则实例的变量会因重复修改而混乱,
-            因此我们需要使用实例变量来在实例方法中共享数据时，应通过新建一个实例变量来实现
+            4. content_topic_permission 本次请求的子站栏目内容权限, 依托于topic_permission_level, 并进一步检查当前操作内容的请求是否来自与内容创建者
+            5. content_topic_relevance 与content_topic_permission不同的是, 它只用于通过content_id获取topic_id进行栏目权限验证
+            6. user_permissions 用户拥有的权限
+            ****************
+            非常重要的一点：
+                装饰器的 __init__ 只会在开启服务时运行一次,因此__init__里面的带下划线_的实例变量不要用任何办法去修改它,
+                否则实例的变量会因重复修改而混乱,
+                因此我们需要使用实例变量来在实例方法中共享数据时，应通过新建一个实例变量来实现
+            ****************
         """
         self._need_permissions = dict() if need_permissions is None else need_permissions
         self._subsite_permission_level = subsite_permission_level
         self._topic_permission_level = topic_permission_level
-        self._cntent_topic_permission = cntent_topic_permission
+        self._content_topic_permission = content_topic_permission
+        self._content_topic_relevance = content_topic_relevance
 
         # 以下实例变量单纯是为了配合ide的拼写检测而创建
         self.this_request_kwargs = None
@@ -79,9 +84,9 @@ class VerifyUserPermissions:
             await self._update_need_permissions_according_topic()
             # 验证用户权限
             check_success = self._check_need_permissions()
-            # 当cntent_topic_permission为真时,检查内容创建者与请求者是否相同,如果相同,则直接允许操作
+            # 当content_topic_permission为真时,检查内容创建者与请求者是否相同,如果相同,则直接允许操作
             is_content_creator = False
-            if self._cntent_topic_permission:
+            if self._content_topic_permission:
                 is_content_creator = await self._check_currentuser_is_creator()
             # 如果权限不足,则返回权限不足的响应
             if not check_success and not is_content_creator:
@@ -128,8 +133,8 @@ class VerifyUserPermissions:
             # 检查依赖中的 topic_id 或 topic_prefix_path 参数是否存在
             topic_id = self.this_request_kwargs.get('topic_id')
             topic_prefix_path = self.this_request_kwargs.get('topic_prefix_path')
-            # 如果 cntent_topic_permission 为True, 则使用content_id查到的内容实例进行对应的topic_id的查找
-            if self._cntent_topic_permission:
+            # 如果 content_topic_permission 为True, 则使用content_id查到的内容实例进行对应的topic_id的查找
+            if self._content_topic_permission or self._content_topic_relevance:
                 topic_id = await self._get_content_topic()
             # 如果 topic_id 或 topic_prefix_path 不存在,则检查依赖中的 topic_data 参数中的topic_id是否存在
             if topic_id is None and topic_prefix_path is None:
@@ -154,8 +159,8 @@ class VerifyUserPermissions:
 
     async def _get_content_topic(self):
         """返回内容对应的topic_id"""
-        # 如果 cntent_topic_permission 为真, 则使用content_id查到的内容实例进行对应的topic_id的查找
-        if self._cntent_topic_permission:
+        # 如果 content_topic_permission 为真, 则使用content_id查到的内容实例进行对应的topic_id的查找
+        if self._content_topic_permission or self._content_topic_relevance:
             content_id = self.this_request_kwargs.get('content_id')
             if content_id is None:
                 content_data = self.this_request_kwargs.get('content_data')
@@ -174,10 +179,10 @@ class VerifyUserPermissions:
 
     async def _check_currentuser_is_creator(self):
         """
-        当 cntent_topic_permission 为真时,验证当前请求用户是否是该内容的创建者
+        当 content_topic_permission 为真时,验证当前请求用户是否是该内容的创建者
             1.如果当前用户没有有对应栏目的终审权限,则需要是内容创建者才可以操作内容
         """
-        if self._cntent_topic_permission:
+        if self._content_topic_permission:
             tmp_content_creator = await self.content.creator.first()
             content_creator_id = tmp_content_creator.id
             current_user_id = self.current_user.id

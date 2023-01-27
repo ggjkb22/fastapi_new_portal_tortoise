@@ -1,12 +1,14 @@
 # 数据库curd逻辑
-
 from datetime import datetime
 from typing import Optional
+import json
+from fastapi.encoders import jsonable_encoder
 from tortoise.expressions import Q, F
 from tortoise.transactions import atomic
+from tortoise import Tortoise
 from content.models import ContentType, Content, ContentText, ContentStatus
 from content.schemas import ContentTypeCreate, ContentCreate, ContentTypeDelete, ContentTypeModify, \
-    AllContentTypeResponse, ContentModify , ContentDelete, ContentsResponse
+    AllContentTypeResponse, ContentModify , ContentDelete, ContentsResponse, ContentsBackGroundResponse
 from auth.models import User
 from topic import curd as topic_curd
 from subsite import curd as subsite_curd
@@ -100,6 +102,11 @@ class ContentExistException(Exception):
     pass
 
 
+class ContentStatusException(Exception):
+    """内容状态错误的异常类"""
+    pass
+
+
 # CURD
 # 查
 async def get_content(content_id: Optional[int] = None) -> Optional[Content]:
@@ -125,8 +132,92 @@ async def get_subsite_contents_for_content_type(*, page, limit, subsite_id, subs
     content_type_contents_count = await content_type_contents_filter.count()
     content_type_contents = await content_type_contents_filter.all().offset(offset_arg).limit(limit)
     content_type_contents_res = ContentsResponse(total_count=content_type_contents_count,contents=content_type_contents)
-    print(content_type_contents_res)
     return content_type_contents_res
+
+
+async def get_approve_contents_for_topic(*, page, limit, topic_id, topic_prefix_path):
+    """获取某个子站栏目下的终审内容"""
+    topic = await topic_curd.get_topic(topic_id=topic_id, topic_prefix_path=topic_prefix_path)
+    if topic is None:
+        raise topic_curd.TopicNotFindException("该子站栏目不存在")
+    offset_arg = (page - 1) * limit
+    now_datetime = datetime.now()
+    topic_contents_filter = topic.contents.filter(sort_datetime__lte=now_datetime,
+                                                status=ContentStatus.check_approve.value).order_by('-is_top', '-is_top_datetime', '-sort_datetime', '-create_datetime', '-modify_datetime')
+    topic_contents_count = await topic_contents_filter.count()
+    topic_contents = await topic_contents_filter.all().offset(offset_arg).limit(limit)
+    topic_contents_res = ContentsResponse(total_count=topic_contents_count,contents=topic_contents)
+    return topic_contents_res
+
+
+async def get_contents_for_topic_exclude_draft(*, page, limit, topic_id, topic_prefix_path):
+    """
+    获取某个子站栏目下的所有内容(除了草稿和回收站中的内容)
+        1.主要用户后台
+    """
+    topic = await topic_curd.get_topic(topic_id=topic_id, topic_prefix_path=topic_prefix_path)
+    if topic is None:
+        raise topic_curd.TopicNotFindException("该子站栏目不存在")
+    offset_arg = (page - 1) * limit
+    # 排除掉状态为草稿与回收站的内容
+    topic_contents_filter = Content.filter(topic=topic).exclude(Q(status=ContentStatus.recycle_bin.value),Q(status=ContentStatus.draft.value)).order_by('-is_top', '-is_top_datetime', '-sort_datetime', '-create_datetime', '-modify_datetime')
+    topic_contents_count = await topic_contents_filter.count()
+    topic_contents = await topic_contents_filter.all().offset(offset_arg).limit(limit).select_related('creator')
+    topic_contents_result = []
+    for topic_content in topic_contents:
+        topic_content_dict = {
+            'id': topic_content.id,
+            'creator_username': topic_content.creator.username,
+            'creator_desc': topic_content.creator.description,
+            'title': topic_content.title,
+            'external_link': topic_content.external_link,
+            'status': topic_content.status,
+            'is_top': topic_content.is_top,
+            'is_top_datetime': topic_content.is_top_datetime,
+            'sort_datetime': topic_content.sort_datetime,
+            'custom_template': topic_content.custom_template,
+            'authors': topic_content.authors,
+            'attachment_images': topic_content.attachment_images,
+            'attachment_files': topic_content.attachment_files
+        }
+        topic_contents_result.append(topic_content_dict)
+    topic_contents_res = ContentsBackGroundResponse(total_count=topic_contents_count,contents=topic_contents_result)
+    return topic_contents_res
+
+
+async def get_contents_for_topic_my_draft(*, page, limit, topic_id, topic_prefix_path, current_user):
+    """
+    获取当前用户的草稿内容
+        1.主要用户后台
+    """
+    topic = await topic_curd.get_topic(topic_id=topic_id, topic_prefix_path=topic_prefix_path)
+    if topic is None:
+        raise topic_curd.TopicNotFindException("该子站栏目不存在")
+    offset_arg = (page - 1) * limit
+    # 获取当前用户的草稿
+    topic_contents_filter = Content.filter(Q(topic=topic), Q(status=ContentStatus.draft.value), Q(creator=current_user)).order_by('-is_top', '-is_top_datetime', '-sort_datetime', '-create_datetime', '-modify_datetime')
+    topic_contents_count = await topic_contents_filter.count()
+    topic_contents = await topic_contents_filter.all().offset(offset_arg).limit(limit).select_related('creator')
+    topic_contents_result = []
+    for topic_content in topic_contents:
+        topic_content_dict = {
+            'id': topic_content.id,
+            'creator_username': topic_content.creator.username,
+            'creator_desc': topic_content.creator.description,
+            'title': topic_content.title,
+            'external_link': topic_content.external_link,
+            'status': topic_content.status,
+            'is_top': topic_content.is_top,
+            'is_top_datetime': topic_content.is_top_datetime,
+            'sort_datetime': topic_content.sort_datetime,
+            'custom_template': topic_content.custom_template,
+            'authors': topic_content.authors,
+            'attachment_images': topic_content.attachment_images,
+            'attachment_files': topic_content.attachment_files
+        }
+        topic_contents_result.append(topic_content_dict)
+    topic_contents_res = ContentsBackGroundResponse(total_count=topic_contents_count,contents=topic_contents_result)
+    return topic_contents_res
 
 
 # 增
@@ -197,7 +288,9 @@ async def soft_delete_content(content_data: ContentDelete):
     if content.status == ContentStatus.draft.value:
         await content.delete()
     else:
+        now_datetime = datetime.now()
         content.status = ContentStatus.recycle_bin.value
+        content.recycle_bin_datetime = now_datetime
         await content.save()
     return True
 
@@ -214,8 +307,11 @@ async def delete_content(content_data: ContentDelete):
 
 # 改
 @atomic()
-async def modify_content(content_data: ContentModify):
-    """修改内容"""
+async def modify_content(content_data: ContentModify, draft_flag=False):
+    """
+    修改内容
+        1.draft_flag表示是将内容草稿改为初审状态
+    """
     content: Content = await get_content(content_id=content_data.content_id)
     if content is None:
         raise ContentNotFindException("该栏目内容不存在")
@@ -247,6 +343,11 @@ async def modify_content(content_data: ContentModify):
     content.authors = authors
     content.attachment_images = attachment_images
     content.attachment_files = attachment_files
+    # 内容草稿可同时对status进行修改
+    if draft_flag == ContentStatus.check_pending.value:
+        content.status = ContentStatus.check_pending.value
+    elif draft_flag == ContentStatus.check_approve.value:
+        content.status = ContentStatus.check_approve.value
     await content.save()
     # 获取一下topic用于返回结果
     topic = await content.topic.first()
@@ -270,3 +371,34 @@ async def modify_content(content_data: ContentModify):
     }
     return result
 
+
+@atomic()
+async def check_approve_content(content_data):
+    """对初审内容进行终审"""
+    content: Content = await get_content(content_id=content_data.content_id)
+    if content is None:
+        raise ContentNotFindException("该栏目内容不存在")
+    if content.status != ContentStatus.check_pending.value:
+        raise ContentStatusException("该内容为非待审核状态")
+    now_datetime = datetime.now()
+    content.status = ContentStatus.check_approve.value
+    content.check_approve_datetime = now_datetime
+    await content.save()
+    return content
+
+
+@atomic()
+async def check_back_content(content_data):
+    """对初审内容进行退回"""
+    content: Content = await get_content(content_id=content_data.content_id)
+    if content is None:
+        raise ContentNotFindException("该栏目内容不存在")
+    if content.status != ContentStatus.check_pending.value:
+        raise ContentStatusException("该内容为非待审核状态")
+    now_datetime = datetime.now()
+    content.status = ContentStatus.check_back.value
+    content.check_back_reason = content_data.back_reason
+    content.check_back_datetime = now_datetime
+    await content.save()
+    return content
+    

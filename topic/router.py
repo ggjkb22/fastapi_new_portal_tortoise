@@ -14,21 +14,30 @@ topic_router = APIRouter()
 # 增
 @topic_router.post('/create-topic/', summary='创建子站栏目', response_model=TopicResponse)
 async def create_topic_route(topic: Dict = Depends(create_topic_depends)):
-    """创建子站栏目"""
+    """
+    创建子站栏目
+        1.至少拥有该子站的最高权限(等级8)
+    """
     return topic
 
 
 # 删
 @topic_router.delete('/delete-topic/', summary='删除子站栏目')
 async def delete_topic_route(delete_topic_res: bool = Depends(delete_topic_depends)):
-    """删除子站栏目"""
+    """
+    删除子站栏目
+        1.至少拥有该子站栏目的最高权限(等级8)
+    """
     return delete_topic_res
 
 
 # 改
 @topic_router.put('/modify-topic/', summary='修改子站栏目', response_model=TopicResponse)
 async def delete_topic_route(modify_topic_res: Topic = Depends(modify_topic_depends)):
-    """修改子站栏目"""
+    """
+    修改子站栏目
+        1.至少拥有该子站栏目的最高权限(等级8)
+    """
     return modify_topic_res
 
 
@@ -41,5 +50,8 @@ async def get_topic_info_route(topic_info_res: Topic = Depends(get_topic_info_de
 
 @topic_router.get('/get-subsite-topics/', summary='查看某个子站下的所有子站栏目')
 async def get_subsite_topics_route(subsite_topics_res: List = Depends(get_subsite_topics_depends)):
-    """查看某个子站下的所有子站栏目"""
+    """
+    查看某个子站下的所有子站栏目
+        1.至少拥有该子站的初审权限(等级2)
+    """
     return subsite_topics_res

@@ -138,6 +138,14 @@ def register_app_error_handler(app):
             content={"detail": str(exc)},
         )
 
+    @app.exception_handler(content_curd.ContentStatusException)
+    async def contentstatus_exception_handler(request: Request, exc: content_curd.ContentStatusException):
+        """处理子站栏目状态错误异常"""
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": str(exc)},
+        )
+    
     # 上传图片异常
     @app.exception_handler(attachment_curd.AttachmentImageNotFindException)
     async def uploadimagenotfind_exception_handler(request: Request, exc: attachment_curd.AttachmentImageNotFindException):

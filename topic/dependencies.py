@@ -16,7 +16,7 @@ async def create_topic_depends(*, general_permission_verify=Depends(general_perm
                                subsite_data: TopicCreate):
     """
     创建子站栏目依赖项
-        1.需要子站的最高权限才能创建对应子站的子站栏目
+        1.至少拥有该子站的最高权限(等级8)
         2.为了配合权限验证装饰器进行权限检测,将传进来的schema 的名称改为 subsite_data
     """
     request, current_user = general_permission_verify
@@ -30,7 +30,7 @@ async def delete_topic_depends(*, general_permission_verify=Depends(general_perm
                                topic_data: TopicDelete):
     """
     删除子站栏目依赖项
-        1.需要子站的最高权限才能删除对应子站的子站栏目
+        1.至少拥有该子站栏目的最高权限(等级8)
         2.为了配合权限验证装饰器进行权限检测,将传进来的schema 的名称改为 subsite_data
     """
     request, current_user = general_permission_verify
@@ -42,7 +42,10 @@ async def delete_topic_depends(*, general_permission_verify=Depends(general_perm
 @VerifyUserPermissions(topic_permission_level=PermissionLevel.super_admin.value)
 async def modify_topic_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
                                topic_data: TopicModify):
-    """修改子站栏目依赖项"""
+    """
+    修改子站栏目依赖项
+        1.至少拥有该子站栏目的最高权限(等级8)
+    """
     request, current_user = general_permission_verify
     topic_modify_res = await topic_curd.modify_topic(topic_modify_data=topic_data, redis=request.app.state.redis, app=request.app)
     return topic_modify_res
@@ -50,7 +53,7 @@ async def modify_topic_depends(*, general_permission_verify=Depends(general_perm
 
 # 查
 async def get_topic_info_depends(topic_id: Optional[int] = Query(default=None, ge=1, title='子站栏目ID'),
-                                topic_prefix_path: Optional[str] = Query(default=None, max_length=100, min_length=1, regex='^[A-Za-z0-9\-]+$', title='子站栏目前缀')):
+                                topic_prefix_path: Optional[str] = Query(default=None, max_length=200, min_length=1, regex='^[A-Za-z0-9\-]+$', title='子站栏目前缀')):
     """查看单个子站栏目信息依赖项"""
     topic_info = await topic_curd.get_topic_info(topic_id=topic_id, topic_prefix_path=topic_prefix_path)
     return topic_info
@@ -58,8 +61,12 @@ async def get_topic_info_depends(topic_id: Optional[int] = Query(default=None, g
 
 @VerifyUserPermissions(subsite_permission_level=PermissionLevel.can_publish.value)
 async def get_subsite_topics_depends(*, general_permission_verify=Depends(general_permission_verify_depends),
-                                    subsite_id: Optional[int] = None, subsite_prefix_path: Optional[str] = None):
-    """获取某个子站下的所有子站栏目依赖项"""
+                                    subsite_id: Optional[int] = Query(default=None, ge=1, title='子站ID'),
+                                    subsite_prefix_path: Optional[str] = Query(default=None, max_length=80, min_length=1, regex='^[A-Za-z0-9\-]+$', title='子站前缀'),):
+    """
+    获取某个子站下的所有子站栏目依赖项
+        1.至少拥有该子站的初审权限(等级2)
+    """
     request, current_user = general_permission_verify
     subsite_topics_res = await topic_curd.get_subsite_topics(subsite_id=subsite_id, subsite_prefix_path=subsite_prefix_path, app=request.app)
     return subsite_topics_res
