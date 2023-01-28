@@ -128,10 +128,14 @@ class ContentCreate(ContentBase):
             }
         }
 
+
 class ContentResponse(ContentCreate):
     """内容数据模型响应类"""
     id: int
     content_types: Optional[List[ContentTypeResponse]] = None
+    check_back_reason: Optional[str] = None
+    check_back_datetime: Optional[datetime] = None
+    recycle_bin_datetime: Optional[datetime] = None
     create_datetime: datetime
     modify_datetime: datetime
 

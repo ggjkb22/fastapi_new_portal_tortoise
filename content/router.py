@@ -5,12 +5,14 @@ from fastapi import APIRouter, Depends
 from content.dependencies import create_content_type_depends, delete_content_type_depends, \
     modify_content_type_depends, get_all_content_type_depends, get_subsite_contents_for_content_type_depends, \
     draft_content_depends, publish_content_depends, approve_content_depends, soft_delete_content_depends, \
-    delete_content_depends, modify_content_depends, get_approve_contents_for_topic_depends, check_approve_content_depends, \
+    delete_content_depends, modify_content_depends, get_approve_contents_for_topic_depends, \
+    check_approve_content_depends, \
     check_back_content_depends, get_contents_for_topic_exclude_draft_depends, draft_check_pending_content_depends, \
-    draft_check_approve_content_depends, draft_check_approve_content_depends, get_contents_for_topic_my_draft_depends
+    draft_check_approve_content_depends, get_contents_for_topic_my_draft_depends, back_content_pending_depends, \
+    get_contents_for_topic_recycle_depends
 from content.models import ContentType, Content
 from content.schemas import ContentTypeResponse, ContentResponse, AllContentTypeResponse, ContentsResponse, \
-    ContentsBackGroundResponse
+    ContentsBackGroundResponse, ContentNonTextResponse
 
 # 内容相关路由
 content_router = APIRouter()
@@ -121,7 +123,8 @@ async def modify_content_route(modify_content_res: bool = Depends(modify_content
 
 
 @content_router.put('/draft-check-pending-content/', summary='将内容草稿转为初审状态', response_model=ContentResponse)
-async def draft_check_pending_content_route(draft_check_pending_content_res = Depends(draft_check_pending_content_depends)):
+async def draft_check_pending_content_route(
+        draft_check_pending_content_res=Depends(draft_check_pending_content_depends)):
     """
     将内容草稿转为初审状态
         1.至少拥有当前栏目的初审权限(等级2)
@@ -130,7 +133,8 @@ async def draft_check_pending_content_route(draft_check_pending_content_res = De
 
 
 @content_router.put('/draft-check-approve-content/', summary='将内容草稿转为终审状态', response_model=ContentResponse)
-async def draft_check_approve_content_route(draft_check_approve_content_res = Depends(draft_check_approve_content_depends)):
+async def draft_check_approve_content_route(
+        draft_check_approve_content_res=Depends(draft_check_approve_content_depends)):
     """
     将内容草稿转为终审状态
         1.至少拥有当前栏目的终审权限(等级4)
@@ -138,8 +142,17 @@ async def draft_check_approve_content_route(draft_check_approve_content_res = De
     return draft_check_approve_content_res
 
 
-@content_router.put('/check-approve-content/', summary='对初审内容进行终审操作', response_model=ContentResponse)
-async def check_approve_content_route(check_approve_content_res = Depends(check_approve_content_depends)):
+@content_router.put('/back-content-pending/', summary='将退回的内容转为初审状态', response_model=ContentResponse)
+async def back_content_pending_route(back_content_pending_res=Depends(back_content_pending_depends)):
+    """
+    将退回的内容转为初审状态
+        1.至少拥有当前栏目的初审权限(等级2)
+    """
+    return back_content_pending_res
+
+
+@content_router.put('/check-approve-content/', summary='对初审内容进行终审操作', response_model=ContentNonTextResponse)
+async def check_approve_content_route(check_approve_content_res=Depends(check_approve_content_depends)):
     """
     对初审内容进行终审操作
         1.至少拥有当前栏目的终审权限(等级4)
@@ -147,8 +160,8 @@ async def check_approve_content_route(check_approve_content_res = Depends(check_
     return check_approve_content_res
 
 
-@content_router.put('/check-back-content/', summary='对初审内容进行退回操作', response_model=ContentResponse)
-async def check_back_content_route(check_back_content_res = Depends(check_back_content_depends)):
+@content_router.put('/check-back-content/', summary='对初审内容进行退回操作', response_model=ContentNonTextResponse)
+async def check_back_content_route(check_back_content_res=Depends(check_back_content_depends)):
     """
     对初审内容进行退回操作
         1.至少拥有当前栏目的终审权限(等级4)
@@ -157,8 +170,10 @@ async def check_back_content_route(check_back_content_res = Depends(check_back_c
 
 
 # 查
-@content_router.get('/get-subsite-contents-for-content-type/', summary='获取内容类型对应的某个子站下的终审内容(分页)', response_model=ContentsResponse)
-async def get_subsite_contents_for_content_type_route(subsite_contents_for_content_type_res=Depends(get_subsite_contents_for_content_type_depends)):
+@content_router.get('/get-subsite-contents-for-content-type/', summary='获取内容类型对应的某个子站下的终审内容(分页)',
+                    response_model=ContentsResponse)
+async def get_subsite_contents_for_content_type_route(
+        subsite_contents_for_content_type_res=Depends(get_subsite_contents_for_content_type_depends)):
     """
     获取内容类型对应的某个子站下的终审内容(分页)
         1.没有做权限限制
@@ -166,8 +181,10 @@ async def get_subsite_contents_for_content_type_route(subsite_contents_for_conte
     return subsite_contents_for_content_type_res
 
 
-@content_router.get('/get-approve-contents-for-topic/', summary='获取某个子站栏目下的终审内容(分页)', response_model=ContentsResponse)
-async def get_approve_contents_for_topic_route(get_approve_contents_for_topic_res=Depends(get_approve_contents_for_topic_depends)):
+@content_router.get('/get-approve-contents-for-topic/', summary='获取某个子站栏目下的终审内容(分页)',
+                    response_model=ContentsResponse)
+async def get_approve_contents_for_topic_route(
+        get_approve_contents_for_topic_res=Depends(get_approve_contents_for_topic_depends)):
     """
     获取某个子站栏目下的终审内容(分页)
         1.没有做权限限制
@@ -175,8 +192,11 @@ async def get_approve_contents_for_topic_route(get_approve_contents_for_topic_re
     return get_approve_contents_for_topic_res
 
 
-@content_router.get('/get-contents-for-topic-exclude-draft/', summary='获取某个子站栏目下的所有内容(除了非当前用户创建的草稿和回收站中的内容)', response_model=ContentsBackGroundResponse)
-async def get_contents_for_topic_exclude_draft_route(get_contents_for_topic_exclude_draft_res=Depends(get_contents_for_topic_exclude_draft_depends)):
+@content_router.get('/get-contents-for-topic-exclude-draft/',
+                    summary='获取某个子站栏目下的所有内容(除了非当前用户创建的草稿和回收站中的内容)',
+                    response_model=ContentsBackGroundResponse)
+async def get_contents_for_topic_exclude_draft_route(
+        get_contents_for_topic_exclude_draft_res=Depends(get_contents_for_topic_exclude_draft_depends)):
     """
     获取某个子站栏目下的所有内容(除了非当前用户创建的草稿和回收站中的内容)
         1.至少拥有当前栏目的初审权限(等级2)
@@ -184,10 +204,23 @@ async def get_contents_for_topic_exclude_draft_route(get_contents_for_topic_excl
     return get_contents_for_topic_exclude_draft_res
 
 
-@content_router.get('/get-contents-for-topic-my-draft/', summary='获取当前用户的草稿内容', response_model=ContentsBackGroundResponse)
-async def get_contents_for_topic_my_draft_route(get_contents_for_topic_my_draft_res=Depends(get_contents_for_topic_my_draft_depends)):
+@content_router.get('/get-contents-for-topic-my-draft/', summary='获取当前用户的草稿内容',
+                    response_model=ContentsBackGroundResponse)
+async def get_contents_for_topic_my_draft_route(
+        get_contents_for_topic_my_draft_res=Depends(get_contents_for_topic_my_draft_depends)):
     """
     获取当前用户的草稿内容
         1.至少拥有当前栏目的初审权限(等级2)
     """
     return get_contents_for_topic_my_draft_res
+
+
+@content_router.get('/get-contents-for-topic-recycle/', summary='获取某个子站栏目下的回收站内的内容',
+                    response_model=ContentsBackGroundResponse)
+async def get_contents_for_topic_recycle_route(
+        get_contents_for_topic_recycle_res=Depends(get_contents_for_topic_recycle_depends)):
+    """
+    获取某个子站栏目下的回收站内的内容
+        1.至少拥有当前栏目的终审权限(等级4)
+    """
+    return get_contents_for_topic_recycle_res

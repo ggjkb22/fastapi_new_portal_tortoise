@@ -105,17 +105,17 @@ async def get_groups_route(groups: List[Group] = Depends(get_group_range_depends
 
 # 权限
 # 查
-@auth_router.post('/select-group-permissions/', summary='查看用户组权限', response_model=GroupPermissionResponse)
-async def select_group_permission_route(
-        group_permissions: GroupPermissionResponse = Depends(get_group_permission_depends)):
-    """查看用户组权限"""
-    return group_permissions
-
-
-@auth_router.post('/select-user-permissions/', summary='查看用户权限', response_model=UserPermissionResponse)
-async def select_user_permission_route(user_permissions: UserPermissionResponse = Depends(get_user_permission_depends)):
-    """查看用户组权限"""
-    return user_permissions
+# @auth_router.post('/select-group-permissions/', summary='查看用户组权限', response_model=GroupPermissionResponse)
+# async def select_group_permission_route(
+#         group_permissions: GroupPermissionResponse = Depends(get_group_permission_depends)):
+#     """查看用户组权限"""
+#     return group_permissions
+# 
+# 
+# @auth_router.post('/select-user-permissions/', summary='查看用户权限', response_model=UserPermissionResponse)
+# async def select_user_permission_route(user_permissions: UserPermissionResponse = Depends(get_user_permission_depends)):
+#     """查看用户组权限"""
+#     return user_permissions
 
 
 # 用户登录

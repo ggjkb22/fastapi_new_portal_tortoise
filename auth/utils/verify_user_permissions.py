@@ -172,8 +172,11 @@ class VerifyUserPermissions:
                 content_id = content_data.content_id
             # 查找Content的内容创建者
             self.content: Content = await content_curd.get_content(content_id=content_id)
+            if self.content is None:
+                raise content_curd.ContentNotFindException("该栏目内容不存在")
             # 查找content的topic
             tmp_topic: Topic = await self.content.topic.first()
+
             topic_id = tmp_topic.id
             return topic_id
 

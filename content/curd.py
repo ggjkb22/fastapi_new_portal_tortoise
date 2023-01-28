@@ -8,7 +8,7 @@ from tortoise.transactions import atomic
 from tortoise import Tortoise
 from content.models import ContentType, Content, ContentText, ContentStatus
 from content.schemas import ContentTypeCreate, ContentCreate, ContentTypeDelete, ContentTypeModify, \
-    AllContentTypeResponse, ContentModify , ContentDelete, ContentsResponse, ContentsBackGroundResponse
+    AllContentTypeResponse, ContentModify, ContentDelete, ContentsResponse, ContentsBackGroundResponse
 from auth.models import User
 from topic import curd as topic_curd
 from subsite import curd as subsite_curd
@@ -56,7 +56,7 @@ async def create_content_type(creator: User, content_type_create_data: ContentTy
     # 检查ContentType是否已存在
     if await get_content_type(content_type_name=content_type_create_data.name):
         raise ContentTypeExistException("该内容类型的名称已存在")
-    content_type = await ContentType.create(creator=creator, name=content_type_create_data.name, 
+    content_type = await ContentType.create(creator=creator, name=content_type_create_data.name,
                                             description=content_type_create_data.description)
     return content_type
 
@@ -107,6 +107,11 @@ class ContentStatusException(Exception):
     pass
 
 
+class ContentCreatorException(Exception):
+    """非内容创建者异常类"""
+    pass
+
+
 # CURD
 # 查
 async def get_content(content_id: Optional[int] = None) -> Optional[Content]:
@@ -122,16 +127,19 @@ async def get_subsite_contents_for_content_type(*, page, limit, subsite_id, subs
     content_type = await get_content_type(content_type_id=content_type_id)
     if content_type is None:
         raise ContentTypeNotFindException("该内容类型不存在")
-    subsite = await subsite_curd.get_subsite(subsite_id=subsite_id,subsite_prefix_path=subsite_prefix_path)
+    subsite = await subsite_curd.get_subsite(subsite_id=subsite_id, subsite_prefix_path=subsite_prefix_path)
     if subsite is None:
         raise subsite_curd.SubSiteNotFindException("该子站不存在")
     offset_arg = (page - 1) * limit
     now_datetime = datetime.now()
-    content_type_contents_filter = content_type.contents.filter(subsite=subsite,status=ContentStatus.check_approve.value,
-                                                                sort_datetime__lte=now_datetime).order_by('-sort_datetime', '-create_datetime', '-modify_datetime')
+    content_type_contents_filter = content_type.contents.filter(subsite=subsite,
+                                                                status=ContentStatus.check_approve.value,
+                                                                sort_datetime__lte=now_datetime).order_by(
+        '-sort_datetime', '-create_datetime', '-modify_datetime')
     content_type_contents_count = await content_type_contents_filter.count()
     content_type_contents = await content_type_contents_filter.all().offset(offset_arg).limit(limit)
-    content_type_contents_res = ContentsResponse(total_count=content_type_contents_count,contents=content_type_contents)
+    content_type_contents_res = ContentsResponse(total_count=content_type_contents_count,
+                                                 contents=content_type_contents)
     return content_type_contents_res
 
 
@@ -143,10 +151,14 @@ async def get_approve_contents_for_topic(*, page, limit, topic_id, topic_prefix_
     offset_arg = (page - 1) * limit
     now_datetime = datetime.now()
     topic_contents_filter = topic.contents.filter(sort_datetime__lte=now_datetime,
-                                                status=ContentStatus.check_approve.value).order_by('-is_top', '-is_top_datetime', '-sort_datetime', '-create_datetime', '-modify_datetime')
+                                                  status=ContentStatus.check_approve.value).order_by('-is_top',
+                                                                                                     '-is_top_datetime',
+                                                                                                     '-sort_datetime',
+                                                                                                     '-create_datetime',
+                                                                                                     '-modify_datetime')
     topic_contents_count = await topic_contents_filter.count()
     topic_contents = await topic_contents_filter.all().offset(offset_arg).limit(limit)
-    topic_contents_res = ContentsResponse(total_count=topic_contents_count,contents=topic_contents)
+    topic_contents_res = ContentsResponse(total_count=topic_contents_count, contents=topic_contents)
     return topic_contents_res
 
 
@@ -160,7 +172,12 @@ async def get_contents_for_topic_exclude_draft(*, page, limit, topic_id, topic_p
         raise topic_curd.TopicNotFindException("该子站栏目不存在")
     offset_arg = (page - 1) * limit
     # 排除掉状态为草稿与回收站的内容
-    topic_contents_filter = Content.filter(topic=topic).exclude(Q(status=ContentStatus.recycle_bin.value),Q(status=ContentStatus.draft.value)).order_by('-is_top', '-is_top_datetime', '-sort_datetime', '-create_datetime', '-modify_datetime')
+    topic_contents_filter = Content.filter(topic=topic).exclude(Q(status=ContentStatus.recycle_bin.value),
+                                                                Q(status=ContentStatus.draft.value)).order_by('-is_top',
+                                                                                                              '-is_top_datetime',
+                                                                                                              '-sort_datetime',
+                                                                                                              '-create_datetime',
+                                                                                                              '-modify_datetime')
     topic_contents_count = await topic_contents_filter.count()
     topic_contents = await topic_contents_filter.all().offset(offset_arg).limit(limit).select_related('creator')
     topic_contents_result = []
@@ -181,7 +198,7 @@ async def get_contents_for_topic_exclude_draft(*, page, limit, topic_id, topic_p
             'attachment_files': topic_content.attachment_files
         }
         topic_contents_result.append(topic_content_dict)
-    topic_contents_res = ContentsBackGroundResponse(total_count=topic_contents_count,contents=topic_contents_result)
+    topic_contents_res = ContentsBackGroundResponse(total_count=topic_contents_count, contents=topic_contents_result)
     return topic_contents_res
 
 
@@ -195,7 +212,10 @@ async def get_contents_for_topic_my_draft(*, page, limit, topic_id, topic_prefix
         raise topic_curd.TopicNotFindException("该子站栏目不存在")
     offset_arg = (page - 1) * limit
     # 获取当前用户的草稿
-    topic_contents_filter = Content.filter(Q(topic=topic), Q(status=ContentStatus.draft.value), Q(creator=current_user)).order_by('-is_top', '-is_top_datetime', '-sort_datetime', '-create_datetime', '-modify_datetime')
+    topic_contents_filter = Content.filter(Q(topic=topic), Q(status=ContentStatus.draft.value),
+                                           Q(creator=current_user)).order_by('-is_top', '-is_top_datetime',
+                                                                             '-sort_datetime', '-create_datetime',
+                                                                             '-modify_datetime')
     topic_contents_count = await topic_contents_filter.count()
     topic_contents = await topic_contents_filter.all().offset(offset_arg).limit(limit).select_related('creator')
     topic_contents_result = []
@@ -216,7 +236,47 @@ async def get_contents_for_topic_my_draft(*, page, limit, topic_id, topic_prefix
             'attachment_files': topic_content.attachment_files
         }
         topic_contents_result.append(topic_content_dict)
-    topic_contents_res = ContentsBackGroundResponse(total_count=topic_contents_count,contents=topic_contents_result)
+    topic_contents_res = ContentsBackGroundResponse(total_count=topic_contents_count, contents=topic_contents_result)
+    return topic_contents_res
+
+
+async def get_contents_for_topic_recycle(*, page, limit, topic_id, topic_prefix_path):
+    """
+    获取某个子站栏目下的回收站内的内容
+        1.主要用户后台
+    """
+    topic = await topic_curd.get_topic(topic_id=topic_id, topic_prefix_path=topic_prefix_path)
+    if topic is None:
+        raise topic_curd.TopicNotFindException("该子站栏目不存在")
+    offset_arg = (page - 1) * limit
+    # 获取当前用户的草稿
+    topic_contents_filter = Content.filter(Q(topic=topic), Q(status=ContentStatus.recycle_bin.value),).order_by('-is_top', '-is_top_datetime',
+                                                                             '-sort_datetime', '-create_datetime',
+                                                                             '-modify_datetime')
+    topic_contents_count = await topic_contents_filter.count()
+    topic_contents = await topic_contents_filter.all().offset(offset_arg).limit(limit).select_related('creator')
+    topic_contents_result = []
+    for topic_content in topic_contents:
+        topic_content_dict = {
+            'id': topic_content.id,
+            'creator_username': topic_content.creator.username,
+            'creator_desc': topic_content.creator.description,
+            'title': topic_content.title,
+            'external_link': topic_content.external_link,
+            'status': topic_content.status,
+            'is_top': topic_content.is_top,
+            'is_top_datetime': topic_content.is_top_datetime,
+            'recycle_bin_datetime': topic_content.recycle_bin_datetime,
+            'sort_datetime': topic_content.sort_datetime,
+            'custom_template': topic_content.custom_template,
+            'authors': topic_content.authors,
+            'attachment_images': topic_content.attachment_images,
+            'attachment_files': topic_content.attachment_files,
+            'check_back_reason': topic_content.check_back_reason,
+            'check_back_datetime': topic_content.check_back_datetime,
+        }
+        topic_contents_result.append(topic_content_dict)
+    topic_contents_res = ContentsBackGroundResponse(total_count=topic_contents_count, contents=topic_contents_result)
     return topic_contents_res
 
 
@@ -235,15 +295,15 @@ async def create_content(creator: User, content_create_data: ContentCreate, stat
                                                                                   set) else None
     attachment_files = list(content_create_data.attachment_files) if isinstance(content_create_data.attachment_files,
                                                                                 set) else None
-    authors = list(content_create_data.authors) if isinstance(content_create_data.authors,set) else None                                                               
+    authors = list(content_create_data.authors) if isinstance(content_create_data.authors, set) else None
     content = await Content.create(creator=creator, title=content_create_data.title,
                                    status=status, is_top=content_create_data.is_top,
                                    is_top_datetime=content_create_data.is_top_datetime,
                                    sort_datetime=content_create_data.sort_datetime,
                                    custom_template=content_create_data.custom_template,
-                                   authors=authors,external_link=content_create_data.external_link,
+                                   authors=authors, external_link=content_create_data.external_link,
                                    attachment_images=attachment_images, attachment_files=attachment_files,
-                                   topic=topic,subsite=subsite)
+                                   topic=topic, subsite=subsite)
     # 插入指定的 content_type
     content_type_id_list = [f"Q(id={content_type_id})" for content_type_id in content_create_data.content_types]
     if content_type_id_list:
@@ -262,12 +322,14 @@ async def create_content(creator: User, content_create_data: ContentCreate, stat
         'is_top_datetime': content.is_top_datetime,
         'sort_datetime': content.sort_datetime,
         'custom_template': content.custom_template,
-        'authors': content_create_data.authors,
-        'attachment_images': content_create_data.attachment_images,
-        'attachment_files': content_create_data.attachment_files,
+        'authors': content.authors,
+        'attachment_images': content.attachment_images,
+        'attachment_files': content.attachment_files,
         'topic_id': topic.id,
         'content_types': content_types,
         'content_text': content_text.text,
+        'check_back_reason': content.check_back_reason,
+        'check_back_datetime': content.check_back_datetime,
         'create_datetime': content.create_datetime,
         'modify_datetime': content.modify_datetime,
     }
@@ -307,7 +369,7 @@ async def delete_content(content_data: ContentDelete):
 
 # 改
 @atomic()
-async def modify_content(content_data: ContentModify, draft_flag=False):
+async def modify_content(content_data: ContentModify, current_user: User, draft_flag=False, back_flag=False):
     """
     修改内容
         1.draft_flag表示是将内容草稿改为初审状态
@@ -317,10 +379,10 @@ async def modify_content(content_data: ContentModify, draft_flag=False):
         raise ContentNotFindException("该栏目内容不存在")
     # 修改内容的附件
     attachment_images = list(content_data.attachment_images) if isinstance(content_data.attachment_images,
-                                                                            set) else None
+                                                                           set) else None
     attachment_files = list(content_data.attachment_files) if isinstance(content_data.attachment_files,
-                                                                            set) else None
-    authors = list(content_data.authors) if isinstance(content_data.authors,set) else None                                                                            
+                                                                         set) else None
+    authors = list(content_data.authors) if isinstance(content_data.authors, set) else None
     # 清空并插入指定的 content_type
     await content.content_types.clear()
     content_type_id_list = [f"Q(id={content_type_id})" for content_type_id in content_data.content_types]
@@ -344,10 +406,25 @@ async def modify_content(content_data: ContentModify, draft_flag=False):
     content.attachment_images = attachment_images
     content.attachment_files = attachment_files
     # 内容草稿可同时对status进行修改
-    if draft_flag == ContentStatus.check_pending.value:
+    if draft_flag:
+        # 检查当前内容是否为草稿状态
+        if content.status != ContentStatus.draft.value:
+            raise ContentStatusException("该内容非草稿状态")
+        # 检查当前草稿是否为当前用户创建，只有用户才能修改自己的草稿
+        content_creator = await content.creator.first()
+        if content_creator.id != current_user.id:
+            raise ContentCreatorException("该草稿非当前用户创建")
+        # 修改草稿为指定状态
+        if draft_flag == ContentStatus.check_pending.value:
+            content.status = ContentStatus.check_pending.value
+        elif draft_flag == ContentStatus.check_approve.value:
+            content.status = ContentStatus.check_approve.value
+    # 修改退回的内容为初审状态
+    elif back_flag == ContentStatus.check_pending.value:
+        # 检查当前内容是否为退回状态
+        if content.status != ContentStatus.check_back.value:
+            raise ContentStatusException("该内容非退回状态")
         content.status = ContentStatus.check_pending.value
-    elif draft_flag == ContentStatus.check_approve.value:
-        content.status = ContentStatus.check_approve.value
     await content.save()
     # 获取一下topic用于返回结果
     topic = await content.topic.first()
@@ -366,6 +443,8 @@ async def modify_content(content_data: ContentModify, draft_flag=False):
         'topic_id': topic.id,
         'content_types': content_types,
         'content_text': content_text.text,
+        'check_back_reason': content.check_back_reason,
+        'check_back_datetime': content.check_back_datetime,
         'create_datetime': content.create_datetime,
         'modify_datetime': content.modify_datetime,
     }
@@ -401,4 +480,4 @@ async def check_back_content(content_data):
     content.check_back_datetime = now_datetime
     await content.save()
     return content
-    
+

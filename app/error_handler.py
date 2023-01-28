@@ -1,5 +1,5 @@
-from fastapi import Request,status
-from fastapi.responses import JSONResponse 
+from fastapi import Request, status
+from fastapi.responses import JSONResponse
 from tortoise.exceptions import IntegrityError
 from auth.curd import user as user_curd
 from auth.curd import group as group_curd
@@ -10,9 +10,9 @@ from attachment.schemas import UploadError
 from attachment import curd as attachment_curd
 
 
-
 def register_app_error_handler(app):
     """注册应用的异常处理器"""
+
     # 数据库数据关联异常
     @app.exception_handler(IntegrityError)
     async def integrity_exception_handler(request: Request, exc: IntegrityError):
@@ -44,7 +44,7 @@ def register_app_error_handler(app):
             status_code=status.HTTP_404_NOT_FOUND,
             content={"detail": str(exc)},
         )
-    
+
     @app.exception_handler(user_curd.UserExistException)
     async def userexisted_exception_handler(request: Request, exc: user_curd.UserExistException):
         """处理用户已存在异常"""
@@ -52,7 +52,7 @@ def register_app_error_handler(app):
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"detail": str(exc)},
         )
-    
+
     # 用户组异常
     @app.exception_handler(group_curd.GroupNotFindException)
     async def groupnotfind_exception_handler(request: Request, exc: group_curd.GroupNotFindException):
@@ -61,7 +61,7 @@ def register_app_error_handler(app):
             status_code=status.HTTP_404_NOT_FOUND,
             content={"detail": str(exc)},
         )
-    
+
     @app.exception_handler(group_curd.GroupExistException)
     async def groupexisted_exception_handler(request: Request, exc: group_curd.GroupExistException):
         """处理用户组已存在异常"""
@@ -86,7 +86,7 @@ def register_app_error_handler(app):
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"detail": str(exc)},
         )
-    
+
     # 子站栏目异常
     @app.exception_handler(topic_curd.TopicNotFindException)
     async def topicnotfind_exception_handler(request: Request, exc: topic_curd.TopicNotFindException):
@@ -132,7 +132,7 @@ def register_app_error_handler(app):
 
     @app.exception_handler(content_curd.ContentExistException)
     async def contentexisted_exception_handler(request: Request, exc: content_curd.ContentExistException):
-        """处理子站栏目已存在异常"""
+        """处理内容已存在异常"""
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"detail": str(exc)},
@@ -140,15 +140,24 @@ def register_app_error_handler(app):
 
     @app.exception_handler(content_curd.ContentStatusException)
     async def contentstatus_exception_handler(request: Request, exc: content_curd.ContentStatusException):
-        """处理子站栏目状态错误异常"""
+        """处理内容状态错误异常"""
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"detail": str(exc)},
         )
-    
+
+    @app.exception_handler(content_curd.ContentCreatorException)
+    async def contentcreator_exception_handler(request: Request, exc: content_curd.ContentCreatorException):
+        """处理内容创建者错误异常"""
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": str(exc)},
+        )
+
     # 上传图片异常
     @app.exception_handler(attachment_curd.AttachmentImageNotFindException)
-    async def uploadimagenotfind_exception_handler(request: Request, exc: attachment_curd.AttachmentImageNotFindException):
+    async def uploadimagenotfind_exception_handler(request: Request,
+                                                   exc: attachment_curd.AttachmentImageNotFindException):
         """处理上传图片未找到异常"""
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -156,17 +165,18 @@ def register_app_error_handler(app):
         )
 
     @app.exception_handler(attachment_curd.AttachmentImageExistException)
-    async def uploadimageexisted_exception_handler(request: Request, exc: attachment_curd.AttachmentImageExistException):
+    async def uploadimageexisted_exception_handler(request: Request,
+                                                   exc: attachment_curd.AttachmentImageExistException):
         """处理上传图片已存在异常"""
         return JSONResponse(
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"detail": str(exc)},
         )
 
-
     # 上传附件异常
     @app.exception_handler(attachment_curd.AttachmentFileNotFindException)
-    async def uploadfilenotfind_exception_handler(request: Request, exc: attachment_curd.AttachmentFileNotFindException):
+    async def uploadfilenotfind_exception_handler(request: Request,
+                                                  exc: attachment_curd.AttachmentFileNotFindException):
         """处理上传附件未找到异常"""
         return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -180,7 +190,6 @@ def register_app_error_handler(app):
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"detail": str(exc)},
         )
-
 
     # 上传错误
     @app.exception_handler(UploadError)
