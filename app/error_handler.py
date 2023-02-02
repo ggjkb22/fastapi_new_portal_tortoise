@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 from tortoise.exceptions import IntegrityError
 from auth.curd import user as user_curd
 from auth.curd import group as group_curd
+from auth.curd import login as login_curd
 from subsite import curd as subsite_curd
 from topic import curd as topic_curd
 from content import curd as content_curd
@@ -199,3 +200,21 @@ def register_app_error_handler(app):
             status_code=status.HTTP_400_BAD_REQUEST,
             content={"detail": str(exc)},
         )
+
+    # 登录错误
+    @app.exception_handler(login_curd.CaptchaKeyException)
+    async def captchakey_exception_handler(request: Request, exc: login_curd.CaptchaKeyException):
+        """处理验证码Key异常"""
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": str(exc)},
+        )
+
+    @app.exception_handler(login_curd.CaptchaValueException)
+    async def captchavalue_exception_handler(request: Request, exc: login_curd.CaptchaValueException):
+        """处理验证码错误异常"""
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={"detail": str(exc)},
+        )
+

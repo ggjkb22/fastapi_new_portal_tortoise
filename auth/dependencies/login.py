@@ -3,9 +3,10 @@
 import time
 from typing import Dict
 from jose import jwt, JWTError
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status, Request, Form, Header
 from fastapi.security import OAuth2PasswordRequestForm
 from auth.curd.user import get_user
+from auth.curd import login as login_curd
 from auth.schemas.login import TokenResponse
 from app.settings import get_settings
 
@@ -34,8 +35,31 @@ def _create_access_token(data: Dict):
     return encoded_jwt
 
 
-async def user_login(form_data: OAuth2PasswordRequestForm = Depends()):
+async def user_login(request: Request,
+                     form_data: OAuth2PasswordRequestForm = Depends(),
+                     captcha_value: str = Form(),
+                     captcha_key: str = Header()
+                     ):
     """用户登录并生成JWT的依赖"""
+    captcha_redis = request.app.state.captcha_redis
+    check_result = await login_curd.check_login_captcha(redis=captcha_redis, captcha_key=captcha_key,
+                                                        captcha_value=captcha_value)
+    user = await _authenticate_user(username=form_data.username, password=form_data.password)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="用户名或密码错误",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    # 如果验证成功,则创建Token并返回(payload中有用户名和过期时间)
+    data = {"sub": user.username}
+    access_token = _create_access_token(data=data)
+    token = TokenResponse(access_token=access_token, token_type="bearer")
+    return token
+
+
+async def user_no_captcha_login(form_data: OAuth2PasswordRequestForm = Depends()):
+    """用户登录并生成JWT的依赖(无需验证码版本,用于docs测试)"""
     user = await _authenticate_user(username=form_data.username, password=form_data.password)
     if not user:
         raise HTTPException(
@@ -73,3 +97,9 @@ async def get_current_user(token: str = Depends(settings.JWT_AUTH_SCHEMA)):
     if user is None:
         raise credentials_exception
     return user
+
+
+async def get_login_captcha_depends(request: Request):
+    """获取登录验证码的依赖项"""
+    captcha_result = await login_curd.get_login_captcha(request.app)
+    return captcha_result

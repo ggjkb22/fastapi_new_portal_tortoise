@@ -15,6 +15,7 @@ async def connect_redis_pool(db_num,decode_responses=True):
         url=settings.REDIS_HOST, port=settings.REDIS_PORT, password=settings.REDIS_PASSWORD, db=db_num,
         encoding='utf-8', decode_responses=decode_responses
     )
+    redis.setex
     return redis
 
 

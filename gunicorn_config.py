@@ -4,10 +4,12 @@ import multiprocessing
 daemon = False
 
 # 绑定地址
-bind = '127.0.0.1:59999'
+bind = '0.0.0.0:59999'
+# 绑定地址(socket)
+#bind = 'unix:/home/qrj/fastapi_new_portal_tortoise/log/gunicorn.sock'
 
 # pid文件地址
-pidfile = 'gunicorn.pid'
+pidfile = 'log/gunicorn.pid'
 
 # 项目地址
 chdir = '.'
@@ -16,13 +18,13 @@ chdir = '.'
 worker_class = 'uvicorn.workers.UvicornWorker'
 
 # 并行工作进程数
-workers = multiprocessing.cpu_count()
+workers = int(multiprocessing.cpu_count() / 2)
 
 # 每个进程的线程数(uvicorn是单进程ASGI,理论上线程数为1就可以了)
-threads = 2
+# threads = 2
 
 # 错误日志级别
-loglevel = 'debug'
+loglevel = 'info'
 # 日志格式
 access_log_format = '%(t)s %(p)s %(h)s "%(r)s" %(s)s %(L)s %(b)s %(f)s" "%(a)s"'
 

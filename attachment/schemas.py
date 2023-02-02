@@ -1,5 +1,6 @@
 # 数据验证模型
 
+import re
 from datetime import datetime
 from typing import Optional, Tuple
 from pydantic import BaseModel, validator
@@ -25,8 +26,8 @@ class AttachmentImageBase(BaseModel):
         orm_mode = True
 
     @validator('name')
-    def check_name(cls, value: str):
-        """验证文件名称"""
+    def check_name_length(cls, value: str):
+        """验证文件名称长度"""
         if value is None:
             return value
         else:
@@ -34,6 +35,16 @@ class AttachmentImageBase(BaseModel):
             if not name_len > 1 or not name_len < 100:
                 raise UploadError('名称长度应在1到100之间')
             return value
+
+    @validator('name')
+    def check_name_regexp(cls, value: str):
+        """使用正则验证文件名称"""
+        if value is None:
+            return value
+        tmp_re_result = re.match('^[\w-]+$', value)
+        if tmp_re_result is None:
+            raise UploadError('名称应由文字、数字、_ 或-组成')
+        return value
 
     @validator('file_format')
     def check_file_format(cls, value: str):
@@ -63,12 +74,12 @@ class AttachmentImageBase(BaseModel):
 
 
 class AttachmentImageCreate(AttachmentImageBase):
-    """站点栏目数据模型响应类"""
+    """上传图片数据模型响应类"""
     pass
 
 
 class AttachmentImageResponse(AttachmentImageBase):
-    """站点栏目数据模型响应类"""
+    """上传图片数据模型响应类"""
     id: int
     create_datetime: datetime
     modify_datetime: datetime
@@ -85,8 +96,8 @@ class AttachmentFileBase(BaseModel):
         orm_mode = True
 
     @validator('name')
-    def check_name(cls, value: str):
-        """验证文件名称"""
+    def check_name_length(cls, value: str):
+        """验证文件名称长度"""
         if value is None:
             return value
         else:
@@ -94,6 +105,16 @@ class AttachmentFileBase(BaseModel):
             if not name_len > 1 or not name_len < 100:
                 raise UploadError('名称长度应在1到100之间')
             return value
+
+    @validator('name')
+    def check_name_regexp(cls, value: str):
+        """使用正则验证文件名称"""
+        if value is None:
+            return value
+        tmp_re_result = re.match('^[\w-]+$', value)
+        if tmp_re_result is None:
+            raise UploadError('名称应由文字、数字、_ 或-组成')
+        return value
 
     @validator('file_format')
     def check_file_format(cls, value: str):
@@ -123,12 +144,12 @@ class AttachmentFileBase(BaseModel):
 
 
 class AttachmentFileCreate(AttachmentFileBase):
-    """站点栏目数据模型响应类"""
+    """上传文件数据模型响应类"""
     pass
 
 
 class AttachmentFileResponse(AttachmentFileBase):
-    """站点栏目数据模型响应类"""
+    """上传文件数据模型响应类"""
     id: int
     create_datetime: datetime
     modify_datetime: datetime

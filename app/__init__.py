@@ -48,6 +48,7 @@ def get_app() -> FastAPI:
         app.state.redis = await connect_redis_pool(1)
         # subsite_topics 的数据需要用哦那个pickle 进行二进制化,所以不允许aioredis自己解码(decode_responses为False)
         app.state.subsite_topics_redis = await connect_redis_pool(2, decode_responses=False)
+        app.state.captcha_redis = await connect_redis_pool(3)
         print('redis连接池创建成功')
 
     # 服务关闭函数

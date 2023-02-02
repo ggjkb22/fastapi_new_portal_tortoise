@@ -4,13 +4,13 @@ from auth.models import User, Group
 from auth.schemas.user import UserResponse, MyselfResponse, UsersResponse, GroupUsersResponse
 from auth.schemas.group import GroupResponse, GroupInfoResponse
 from auth.schemas.permission import GroupPermissionResponse, UserPermissionResponse
-from auth.schemas.login import TokenResponse
+from auth.schemas.login import TokenResponse, CaptchaResponse
 from auth.dependencies.user import create_user_depends, delete_users_depends, modify_myself_depends, \
     modify_user_depends, get_myself_info_depends, get_user_info_depends, get_user_range_depends
 from auth.dependencies.group import create_group_depends, delete_groups_depends, modify_group_depends, \
     get_group_info_depends, get_group_range_depends, get_group_users_depends
 from auth.dependencies.permission import get_group_permission_depends, get_user_permission_depends
-from auth.dependencies.login import user_login
+from auth.dependencies.login import user_login, get_login_captcha_depends, user_no_captcha_login
 
 auth_router = APIRouter()
 
@@ -123,3 +123,21 @@ async def get_groups_route(groups: List[Group] = Depends(get_group_range_depends
 async def auth_login_route(token: str = Depends(user_login)):
     """用户登录"""
     return token
+
+
+@auth_router.get('/get-captcha/', summary='获取登录验证码', response_model=CaptchaResponse)
+async def get_login_captcha_route(captcha: str = Depends(get_login_captcha_depends)):
+    """获取登录验证码"""
+    return captcha
+
+
+@auth_router.post('/no-captcha-login/', summary='用户登录(无需验证码版本)', response_model=TokenResponse)
+async def auth_no_catpcha_login_route(token: str = Depends(user_no_captcha_login)):
+    """用户登录(无需验证码版本)"""
+    return token
+
+
+
+
+
+
