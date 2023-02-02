@@ -37,7 +37,6 @@ class CaptchaRedis:
             1.验证成功后删除redis的对应key
         """
         tmp_captcha = await self.redis.get(self.captcha_key)
-        print(tmp_captcha)
         if tmp_captcha is None:
             raise CaptchaKeyException("验证码Key验证异常")
         tmp_captcha, captcha_value = tmp_captcha.lower(), captcha_value.lower()
